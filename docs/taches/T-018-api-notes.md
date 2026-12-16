@@ -1,11 +1,10 @@
 # T-018 · API notes
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 2 (application et sécurité)
+- **Profil recommandé** : Membre 2 (application et sécurité)
 - **Branche** : `feat/api-notes`
 - **Dépendances** : T-017
 - **Vague** : 4
 - **Revue croisée par défaut** : Membre 3
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,13 +20,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Un formateur ne note que ses étudiants (403 sinon)
 - [ ] Un étudiant ne voit que ses notes
 - [ ] Moyenne d'un étudiant calculée
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

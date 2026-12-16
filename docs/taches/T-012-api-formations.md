@@ -1,11 +1,10 @@
 # T-012 · API formations
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 1 (BDD et backend)
+- **Profil recommandé** : Membre 1 (BDD et backend)
 - **Branche** : `feat/api-formations`
 - **Dépendances** : T-008, T-010
 - **Vague** : 3
 - **Revue croisée par défaut** : Membre 2
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,13 +20,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Recherche (regex échappée), filtre catégorie et niveau, tri
 - [ ] Seul ADMIN supprime (403 sinon)
 - [ ] Validation des dates, du prix et de la capacité
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

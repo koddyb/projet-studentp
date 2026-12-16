@@ -1,11 +1,10 @@
 # T-021 · Pages inscriptions et notes
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 3 (interface et statistiques)
+- **Profil recommandé** : Membre 3 (interface et statistiques)
 - **Branche** : `feat/ui-inscriptions`
 - **Dépendances** : T-015, T-017, T-018
 - **Vague** : 4
 - **Revue croisée par défaut** : Membre 1
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,16 +20,11 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Erreurs « complet » et « déjà inscrit » lisibles
 - [ ] Le formateur saisit des notes 0-20 pour ses étudiants
 - [ ] L'étudiant voit ses notes et sa moyenne
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
+- [ ] Types TS des DTO de ces pages ajoutés à `frontend/src/lib/types.ts`, conformes au contrat (T-005)
 
 ## Fichiers concernés
 
+- `frontend/src/lib/types.ts`
 - `frontend/src/app/inscriptions/**`
 - `frontend/src/app/mes-notes/**`
 - `frontend/src/components/inscriptions/**`

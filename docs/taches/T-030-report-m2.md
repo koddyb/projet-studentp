@@ -1,17 +1,16 @@
 # T-030 · Rapport : sections Membre 2
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 2 (application et sécurité)
+- **Profil recommandé** : Membre 2 (application et sécurité)
 - **Branche** : `docs/rapport-m2`
-- **Dépendances** : aucune
+- **Dépendances** : T-024
 - **Vague** : 7
 - **Revue croisée par défaut** : Membre 3
-- **Statut** : À faire
 
 ## Contexte
 
 Les sections du Membre 2 sont prêtes à être assemblées.
 Cette tâche ne touche pas de zone sensible.
-Elle peut démarrer sans attendre d'autre tâche.
+Elle ne démarre qu'une fois ses dépendances terminées.
 
 ## Checklist
 
@@ -20,13 +19,6 @@ Elle peut démarrer sans attendre d'autre tâche.
 - [ ] Sections conformes
 - [ ] Choix justifiés (Spring, JWT en cookie)
 - [ ] Cohérent avec securite.md
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

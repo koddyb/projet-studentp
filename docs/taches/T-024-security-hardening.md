@@ -1,11 +1,10 @@
 # T-024 · Sécurité transverse
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 2 (application et sécurité)
+- **Profil recommandé** : Membre 2 (application et sécurité)
 - **Branche** : `feat/security-hardening`
 - **Dépendances** : T-010, T-012, T-013, T-014, T-017
 - **Vague** : 5
 - **Revue croisée par défaut** : Membre 3
-- **Statut** : À faire
 
 ## Contexte
 
@@ -22,13 +21,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] En-têtes de sécurité
 - [ ] securite.md explique l'équivalent de htmlspecialchars (échappement React + validation)
 - [ ] Tests d'injection
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

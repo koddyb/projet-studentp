@@ -1,11 +1,10 @@
 # T-015 · Pages formations
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 3 (interface et statistiques)
+- **Profil recommandé** : Membre 3 (interface et statistiques)
 - **Branche** : `feat/ui-formations`
 - **Dépendances** : T-011, T-012
 - **Vague** : 3
 - **Revue croisée par défaut** : Membre 1
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,16 +20,11 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Page détail
 - [ ] Formulaire d'ajout et de modification avec erreurs de validation
 - [ ] Bouton supprimer visible pour ADMIN seulement
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
+- [ ] Types TS des DTO de ces pages ajoutés à `frontend/src/lib/types.ts`, conformes au contrat (T-005)
 
 ## Fichiers concernés
 
+- `frontend/src/lib/types.ts`
 - `frontend/src/app/formations/**`
 - `frontend/src/components/formations/**`
 

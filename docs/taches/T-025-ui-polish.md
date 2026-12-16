@@ -1,11 +1,10 @@
 # T-025 · Responsive, navigation et messages
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 3 (interface et statistiques)
+- **Profil recommandé** : Membre 3 (interface et statistiques)
 - **Branche** : `feat/ui-polish`
 - **Dépendances** : T-015, T-016, T-021
 - **Vague** : 5
 - **Revue croisée par défaut** : Membre 1
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,13 +20,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Affichage correct à 375, 768 et 1280 px
 - [ ] Toasts uniformes
 - [ ] lint et build passent
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

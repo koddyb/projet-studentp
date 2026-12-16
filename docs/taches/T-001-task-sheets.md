@@ -1,15 +1,15 @@
 # T-001 · Fiches de suivi d'équipe
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 3 (interface et statistiques)
+- **Profil recommandé** : Membre 3 (interface et statistiques)
 - **Branche** : `docs/task-sheets`
 - **Dépendances** : aucune
 - **Vague** : 0
+- **Terminée** : PR #1 fusionnée, faite par koddyb (sans revue croisée)
 - **Revue croisée par défaut** : Membre 1
-- **Statut** : À faire
 
 ## Contexte
 
-Le suivi d'équipe se fait dans ces fiches Markdown : chacun coche les cases au fil de l'avancement.
+Ces fiches Markdown décrivent les tâches. Le statut et le propriétaire sont suivis dans les issues GitHub (voir [CONTRIBUTING.md](../../CONTRIBUTING.md)).
 Cette tâche ne touche pas de zone sensible.
 Elle peut démarrer sans attendre d'autre tâche.
 
@@ -17,16 +17,9 @@ Elle peut démarrer sans attendre d'autre tâche.
 
 ### Critères d'acceptation
 
-- [ ] Le README et les 32 fiches existent
-- [ ] Chaque fiche contient tous les champs
-- [ ] Le tableau du README correspond aux fiches
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
+- [x] Le README et les 32 fiches existent
+- [x] Chaque fiche contient tous les champs
+- [x] Le tableau du README correspond aux fiches
 
 ## Fichiers concernés
 

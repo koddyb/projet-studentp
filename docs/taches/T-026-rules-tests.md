@@ -1,11 +1,10 @@
 # T-026 · Tests JUnit des règles de gestion
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 2 (application et sécurité)
+- **Profil recommandé** : Membre 2 (application et sécurité)
 - **Branche** : `feat/rules-tests`
 - **Dépendances** : T-017, T-018, T-019, T-024
 - **Vague** : 6
 - **Revue croisée par défaut** : Membre 3
-- **Statut** : À faire
 
 ## Contexte
 
@@ -20,13 +19,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Un test par règle RG (email unique x2, double inscription, capacité, note 0-20, notes visibles, formateur/étudiant, suppression admin, suppression contrôlée)
 - [ ] make test vert
 - [ ] Aucun test désactivé
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

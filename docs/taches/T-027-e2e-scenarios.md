@@ -1,11 +1,10 @@
 # T-027 · Scénarios Playwright
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 3 (interface et statistiques)
+- **Profil recommandé** : Membre 3 (interface et statistiques)
 - **Branche** : `feat/e2e-scenarios`
 - **Dépendances** : T-009, T-021, T-022, T-025
 - **Vague** : 6
 - **Revue croisée par défaut** : Membre 1
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,13 +20,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Connexion des 3 comptes de démo
 - [ ] make e2e vert sur stack seedée
 - [ ] Étape de seed en CI
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

@@ -1,11 +1,11 @@
 # T-003 · Cahier des charges fonctionnel
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 2 (application et sécurité)
+- **Profil recommandé** : Membre 2 (application et sécurité)
 - **Branche** : `docs/cahier-des-charges`
 - **Dépendances** : aucune
 - **Vague** : 1
+- **Terminée** : PR #2 fusionnée, faite par koddyb (sans revue croisée)
 - **Revue croisée par défaut** : Membre 3
-- **Statut** : À faire
 
 ## Contexte
 
@@ -17,16 +17,9 @@ Elle peut démarrer sans attendre d'autre tâche.
 
 ### Critères d'acceptation
 
-- [ ] Rôles, modules et règles de gestion (sections 4 à 8 du cahier) reformulés
-- [ ] Chaque règle a un identifiant RG-01, RG-02…
-- [ ] Périmètre MVP séparé du hors-MVP
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
+- [x] Rôles, modules et règles de gestion (sections 4 à 8 du cahier) reformulés
+- [x] Chaque règle a un identifiant RG-01, RG-02…
+- [x] Périmètre MVP séparé du hors-MVP
 
 ## Fichiers concernés
 

@@ -1,11 +1,10 @@
 # T-023 · Index et plans d'exécution (explain)
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 1 (BDD et backend)
+- **Profil recommandé** : Membre 1 (BDD et backend)
 - **Branche** : `docs/index-performances`
 - **Dépendances** : T-009
 - **Vague** : 5
 - **Revue croisée par défaut** : Membre 2
-- **Statut** : À faire
 
 ## Contexte
 
@@ -20,13 +19,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Au moins 2 requêtes comparées COLLSCAN vs IXSCAN (executionStats) avec chiffres
 - [ ] Le script ne modifie aucune donnée ni index
 - [ ] Index composé expliqué
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 
