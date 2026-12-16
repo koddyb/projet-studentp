@@ -5,28 +5,129 @@ Spring Boot 4 (Java 21) + MongoDB 7 + Next.js, le tout orchestré par Docker Com
 ```
 backend/   API Spring Boot (Maven wrapper)
 frontend/  Next.js (App Router, TypeScript, Tailwind)
-db/        init/ (index, user), seed/, queries/
+db/        init/ (utilisateur applicatif, collections, index)
 e2e/       tests Playwright
-docs/      cahier des charges, modèle, rapport
+docs/      cahier des charges, architecture, fiches de tâches
 ```
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Contribuer](CONTRIBUTING.md)
+- [Suivi des tâches](docs/taches/README.md)
+- [Cahier des charges fonctionnel](docs/cahier-des-charges-fonctionnel.md)
 
 ## Prérequis
-Docker (Compose v2) et Git. JDK 21 / Node 24 sont optionnels (tout tourne dans Docker).
 
-## Démarrage
+| Outil | Pour quoi |
+| --- | --- |
+| Git, `make`, Docker avec Compose v2 | Lancer le projet |
+| `bash`, `openssl` | `make secret` |
+| JDK 21 (optionnel) | `make test-local` |
+| Node.js 24 et npm (optionnel) | `make e2e` |
+
+**Windows** : travailler dans WSL2 (Ubuntu), avec Docker Desktop et son intégration WSL activée pour la distribution. Cloner le dépôt dans le système de fichiers Linux (`~/...`) et non sous `/mnt/c/...` : les accès y sont lents et le rechargement à chaud peut ne pas voir les modifications. Toutes les commandes ci-dessous se lancent dans le terminal WSL.
+
+## Démarrage de zéro
+
+Depuis la racine du dépôt :
+
 ```bash
-make setup          # copie .env.example vers .env
-# Éditer .env : remplacer chaque CHANGE_ME (jamais commité)
-make up             # mode dev (hot reload) : mongo + backend + frontend
+make setup    # crée .env à partir de .env.example (ne remplace pas un .env existant)
+make secret   # génère un JWT_SECRET aléatoire et l'écrit dans .env
 ```
-- Frontend : http://localhost:3000
-- API : http://localhost:8080/actuator/health
-- Mongo Express (optionnel) : `make dev-tools` puis http://localhost:8081
-- Mode production-like : `docker compose -f docker-compose.yml up --build -d --wait`
-- Repartir d'une base vide (rejoue `db/init`) : `make clean`
+
+Ouvrir ensuite `.env` et remplacer **chaque valeur `CHANGE_ME`** restante :
+
+| Variable | Contenu |
+| --- | --- |
+| `MONGO_ROOT_USER`, `MONGO_ROOT_PASSWORD` | Administrateur MongoDB |
+| `MONGO_APP_USER`, `MONGO_APP_PASSWORD` | Utilisateur MongoDB de l'API |
+| `JWT_SECRET` | Déjà rempli par `make secret` |
+
+Les mots de passe sont insérés tels quels dans une URI MongoDB : éviter les caractères `@ : / ? # %`. Des valeurs hexadécimales conviennent (`openssl rand -hex 12`). Le fichier `.env` n'est jamais commité.
+
+Puis :
+
+```bash
+make up       # construit, démarre et attend que les services soient prêts
+```
+
+Le premier lancement est long (images et dépendances à télécharger).
+
+## URLs
+
+| Service | URL |
+| --- | --- |
+| Frontend | http://localhost:3000 |
+| Santé de l'API | http://localhost:8080/actuator/health |
+| MongoDB | `localhost:27017` (depuis la machine locale seulement) |
+| Mongo Express (optionnel, après `make dev-tools`) | http://localhost:8081 |
+
+Seule la route de santé de l'API est publique ; les autres routes sont refusées tant que l'authentification n'est pas développée.
+
+Mongo Express n'a pas de mot de passe et se connecte avec le compte administrateur : à réserver au poste local.
+
+## Mode dev et mode prod-like
+
+**Dev** (`make up`) : `docker-compose.override.yml` est chargé automatiquement et monte les sources dans les conteneurs.
+
+- Frontend : rechargement à chaud.
+- Backend : pas de rechargement automatique ; après une modification, `docker compose restart backend`.
+
+**Prod-like** (images construites, comme dans la CI) :
+
+```bash
+docker compose -f docker-compose.yml up --build -d --wait
+```
+
+Ce mode exige un `.env` rempli. Les deux modes partagent le même volume de données.
+
+## Commandes courantes
+
+| Commande | Effet |
+| --- | --- |
+| `make logs` | Suit les journaux |
+| `make down` | Arrête les services, **conserve** les données |
+| `make dev-tools` | Démarre Mongo Express |
+| `make clean` | ⚠️ Arrête les services et **efface les volumes, donc toutes les données** de la base (et le cache Maven) |
 
 ## Tests
-`make test` (backend) · `make e2e` (Playwright, stack Docker lancée avec le seed).
+
+| Commande | Ce qu'elle fait | Prérequis |
+| --- | --- | --- |
+| `make test` | Tests JUnit dans un conteneur backend | Docker, `.env` rempli |
+| `make test-local` | Tests JUnit sur la machine | JDK 21 |
+| `make e2e` | Tests Playwright (`e2e/`) | Stack démarrée, Node.js 24, Chromium de Playwright |
+
+`make test` ne démarre pas MongoDB (`--no-deps`) : pour un test qui a besoin de la base, lancer `make up` avant.
+
+`make e2e` installe les paquets npm mais pas le navigateur. Une première fois :
+
+```bash
+cd e2e && npm ci && npx playwright install --with-deps chromium   # peut demander sudo
+cd .. && make up && make e2e
+```
+
+Les tests visent `http://localhost:3000` et `http://localhost:8080` ; les variables `E2E_BASE_URL` et `E2E_API_URL` permettent de changer ces adresses.
+
+La CI (GitHub Actions) tourne sur les pull requests et sur `main` : `./mvnw -B verify`, lint et build du frontend, puis E2E sur la stack prod-like.
+
+## Dépannage
+
+**Un port est déjà utilisé** : définir dans `.env` `FRONTEND_PORT`, `BACKEND_PORT` ou `MONGO_PORT`, puis relancer `make up`. Si `BACKEND_PORT` change, définir aussi `NEXT_PUBLIC_API_URL` (par exemple `http://localhost:8090`) ; en prod-like, cette valeur est fixée à la construction de l'image (`--build`). Le port 8081 de Mongo Express n'est pas configurable par variable.
+
+**Modification de `db/init` sans effet, ou échec d'authentification après un changement de mot de passe** : MongoDB n'exécute `db/init` et ne crée les comptes qu'au premier démarrage, sur un **volume vide**. Pour repartir de zéro :
+
+```bash
+make clean    # ⚠️ EFFACE toutes les données de la base locale
+make up
+```
+
+**Le premier `make up` échoue sur le backend** : en mode dev, le conteneur télécharge Maven et les dépendances à son démarrage, et `--wait` peut abandonner avant qu'il soit prêt (environ 2 min 30 : 30 s de grâce, puis 12 essais espacés de 10 s). Suivre `make logs` jusqu'à la fin du démarrage, puis relancer `make up` ; les téléchargements sont conservés dans le volume `maven-cache`.
+
+**Un service ne devient pas prêt** : `docker compose ps`, puis `make logs`.
 
 ## Workflow Git
-GitHub Flow : `main` protégée, branches `feat/*` `fix/*` `docs/*`, PR avec 1 review et CI verte, conventional commits (en anglais). Jamais de secret dans le dépôt.
+
+GitHub Flow : branches `feat/*`, `fix/*`, `docs/*`, `chore/*`, pull request avec une relecture et une CI verte, commits au format conventional commits (en anglais). Pas de push direct sur `main`, et jamais de secret dans le dépôt. Détails dans [CONTRIBUTING.md](CONTRIBUTING.md).
