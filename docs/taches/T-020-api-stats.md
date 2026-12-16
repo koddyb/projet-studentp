@@ -1,11 +1,10 @@
 # T-020 · API statistiques
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 1 (BDD et backend)
+- **Profil recommandé** : Membre 1 (BDD et backend)
 - **Branche** : `feat/api-stats`
 - **Dépendances** : T-008, T-009, T-010
 - **Vague** : 4
 - **Revue croisée par défaut** : Membre 2
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,13 +20,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Pipelines avec match, group, project, sort, limit, lookup, unwind
 - [ ] Réservé ADMIN, vue réduite FORMATEUR
 - [ ] Pipelines commentés pour le rapport
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

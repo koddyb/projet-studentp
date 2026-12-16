@@ -1,11 +1,10 @@
 # T-004 · Diagramme de cas d'utilisation
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 3 (interface et statistiques)
+- **Profil recommandé** : Membre 3 (interface et statistiques)
 - **Branche** : `docs/cas-utilisation`
 - **Dépendances** : aucune
 - **Vague** : 1
 - **Revue croisée par défaut** : Membre 1
-- **Statut** : À faire
 
 ## Contexte
 
@@ -20,13 +19,6 @@ Elle peut démarrer sans attendre d'autre tâche.
 - [ ] 3 acteurs : admin, formateur, étudiant
 - [ ] Tous les cas de la section 6 du cahier couverts
 - [ ] Diagramme Mermaid affiché correctement sur GitHub
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

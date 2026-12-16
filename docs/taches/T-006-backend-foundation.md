@@ -1,33 +1,25 @@
 # T-006 · Socle backend
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 2 (application et sécurité)
+- **Profil recommandé** : Membre 2 (application et sécurité)
 - **Branche** : `feat/backend-foundation`
-- **Dépendances** : T-005
+- **Dépendances** : aucune
 - **Vague** : 1
 - **Revue croisée par défaut** : Membre 3
-- **Statut** : À faire
 
 ## Contexte
 
 Le socle backend démarre en Docker et sert de base aux autres API.
 Cette tâche ne touche pas de zone sensible.
-Elle ne démarre qu'une fois ses dépendances terminées.
+Elle peut démarrer sans attendre d'autre tâche.
 
 ## Checklist
 
 ### Critères d'acceptation
 
-- [ ] Une exception métier renvoie un JSON d'erreur conforme au contrat
+- [ ] Une exception métier renvoie un JSON d'erreur au format unique défini par ce socle, décrit dans la PR et repris par le contrat (T-005)
 - [ ] Une erreur de validation renvoie 400 avec les champs fautifs
 - [ ] Tests JUnit du handler d'erreurs
 - [ ] mvnw verify vert
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

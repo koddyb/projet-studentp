@@ -1,11 +1,10 @@
 # T-002 · Modèle de données MongoDB
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 1 (BDD et backend)
+- **Profil recommandé** : Membre 1 (BDD et backend)
 - **Branche** : `docs/modele-donnees`
 - **Dépendances** : aucune
 - **Vague** : 1
 - **Revue croisée par défaut** : Membre 2
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,13 +20,6 @@ Elle peut démarrer sans attendre d'autre tâche.
 - [ ] Choix référence vs imbrication justifiés
 - [ ] Schéma Mermaid présent
 - [ ] Noms de champs identiques à ceux de l'API
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

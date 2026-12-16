@@ -1,11 +1,10 @@
 # T-016 · Pages étudiants et formateurs
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 3 (interface et statistiques)
+- **Profil recommandé** : Membre 3 (interface et statistiques)
 - **Branche** : `feat/ui-personnes`
 - **Dépendances** : T-011, T-013, T-014
 - **Vague** : 3
 - **Revue croisée par défaut** : Membre 1
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,16 +20,11 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Formulaires
 - [ ] Doublon d'email : message clair
 - [ ] Pages réservées aux rôles autorisés
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
+- [ ] Types TS des DTO de ces pages ajoutés à `frontend/src/lib/types.ts`, conformes au contrat (T-005)
 
 ## Fichiers concernés
 
+- `frontend/src/lib/types.ts`
 - `frontend/src/app/etudiants/**`
 - `frontend/src/app/formateurs/**`
 - `frontend/src/components/personnes/**`

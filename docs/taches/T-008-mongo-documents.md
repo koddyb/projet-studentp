@@ -1,11 +1,10 @@
 # T-008 · Documents et repositories Mongo
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 1 (BDD et backend)
+- **Profil recommandé** : Membre 1 (BDD et backend)
 - **Branche** : `feat/mongo-documents`
 - **Dépendances** : T-002
 - **Vague** : 1
 - **Revue croisée par défaut** : Membre 2
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,13 +20,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] @Indexed et @Document ne contredisent pas db/init
 - [ ] Un test de persistance par repository
 - [ ] mvnw verify vert
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

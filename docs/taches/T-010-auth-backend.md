@@ -1,11 +1,10 @@
 # T-010 · Authentification JWT backend
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 2 (application et sécurité)
+- **Profil recommandé** : Membre 2 (application et sécurité)
 - **Branche** : `feat/auth-backend`
 - **Dépendances** : T-006, T-008
 - **Vague** : 2
 - **Revue croisée par défaut** : Membre 3
-- **Statut** : À faire
 
 ## Contexte
 
@@ -22,13 +21,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] PreAuthorize actif pour les tâches suivantes
 - [ ] Secret lu depuis JWT_SECRET
 - [ ] Tests pour les 3 rôles
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

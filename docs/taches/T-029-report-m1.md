@@ -1,17 +1,16 @@
 # T-029 · Rapport : sections Membre 1
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 1 (BDD et backend)
+- **Profil recommandé** : Membre 1 (BDD et backend)
 - **Branche** : `docs/rapport-m1`
-- **Dépendances** : aucune
+- **Dépendances** : T-023
 - **Vague** : 7
 - **Revue croisée par défaut** : Membre 2
-- **Statut** : À faire
 
 ## Contexte
 
 Les sections du Membre 1 sont prêtes à être assemblées.
 Cette tâche ne touche pas de zone sensible.
-Elle peut démarrer sans attendre d'autre tâche.
+Elle ne démarre qu'une fois ses dépendances terminées.
 
 ## Checklist
 
@@ -20,13 +19,6 @@ Elle peut démarrer sans attendre d'autre tâche.
 - [ ] Sections conformes à la section 19 du cahier
 - [ ] Requêtes réelles citées
 - [ ] Chiffres explain repris de T-023
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

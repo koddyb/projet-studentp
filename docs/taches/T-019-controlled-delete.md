@@ -1,11 +1,10 @@
 # T-019 · Suppression contrôlée
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 1 (BDD et backend)
+- **Profil recommandé** : Membre 1 (BDD et backend)
 - **Branche** : `feat/controlled-delete`
 - **Dépendances** : T-012, T-013, T-014, T-017
 - **Vague** : 4
 - **Revue croisée par défaut** : Membre 2
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,13 +20,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Même traitement pour un étudiant ou un formateur avec dépendances
 - [ ] Suppression sans dépendance réussie
 - [ ] Un test par cas
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

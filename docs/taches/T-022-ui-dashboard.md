@@ -1,11 +1,10 @@
 # T-022 · Dashboard et graphiques
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 3 (interface et statistiques)
+- **Profil recommandé** : Membre 3 (interface et statistiques)
 - **Branche** : `feat/ui-dashboard`
 - **Dépendances** : T-011, T-020
 - **Vague** : 4
 - **Revue croisée par défaut** : Membre 1
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,16 +20,11 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Au moins 3 graphiques
 - [ ] Contenu selon le rôle
 - [ ] États chargement et erreur
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
+- [ ] Types TS des DTO de ces pages ajoutés à `frontend/src/lib/types.ts`, conformes au contrat (T-005)
 
 ## Fichiers concernés
 
+- `frontend/src/lib/types.ts`
 - `frontend/src/app/dashboard/**`
 - `frontend/src/components/charts/**`
 - `frontend/package.json et package-lock.json (éventuellement, accord obtenu)`

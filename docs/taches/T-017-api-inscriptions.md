@@ -1,11 +1,10 @@
 # T-017 · API inscriptions
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 2 (application et sécurité)
+- **Profil recommandé** : Membre 2 (application et sécurité)
 - **Branche** : `feat/api-inscriptions`
 - **Dépendances** : T-012, T-013
 - **Vague** : 4
 - **Revue croisée par défaut** : Membre 3
-- **Statut** : À faire
 
 ## Contexte
 
@@ -22,13 +21,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Formation pleine refusée
 - [ ] Lister par étudiant et par formation
 - [ ] Un étudiant n'agit que sur lui-même
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

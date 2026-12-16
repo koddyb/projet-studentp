@@ -1,15 +1,14 @@
-# T-028 · README et comptes de démo
+# T-028 · Comptes de démo et vérification de l'installation
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 2 (application et sécurité)
+- **Profil recommandé** : Membre 2 (application et sécurité)
 - **Branche** : `docs/readme`
 - **Dépendances** : T-009, T-010
 - **Vague** : 6
 - **Revue croisée par défaut** : Membre 3
-- **Statut** : À faire
 
 ## Contexte
 
-Un nouveau venu peut lancer le projet avec le README.
+Un nouveau venu peut lancer le projet avec le README et se connecter avec un compte de démo. Le README racine de base est rédigé par T-034 ; cette tâche le complète.
 Cette tâche ne touche pas de zone sensible.
 Elle ne démarre qu'une fois ses dépendances terminées.
 
@@ -19,19 +18,12 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 - [ ] Installation de zéro vérifiée par un autre membre
 - [ ] Comptes de démo listés
-- [ ] make seed, make test, make e2e documentés
+- [ ] make seed documenté
 - [ ] Aucun secret
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 
-- `README.md (racine)`
+- `README.md (racine)` : comptes de démo et `make seed`
 
 **Hors périmètre** : rapport.
 

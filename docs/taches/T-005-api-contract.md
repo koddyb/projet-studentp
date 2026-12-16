@@ -1,11 +1,10 @@
 # T-005 · Contrat d'API
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 2 (application et sécurité)
+- **Profil recommandé** : Membre 2 (application et sécurité)
 - **Branche** : `docs/contrat-api`
 - **Dépendances** : T-002
 - **Vague** : 1
 - **Revue croisée par défaut** : Membre 3
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,13 +20,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Couvre auth, CRUD, inscriptions, notes, stats
 - [ ] Format d'erreur, pagination et tri définis
 - [ ] Validé par commentaire de PR de M1 et M3
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

@@ -1,33 +1,25 @@
 # T-007 · Socle frontend
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 3 (interface et statistiques)
+- **Profil recommandé** : Membre 3 (interface et statistiques)
 - **Branche** : `feat/frontend-foundation`
-- **Dépendances** : T-005
+- **Dépendances** : aucune
 - **Vague** : 1
 - **Revue croisée par défaut** : Membre 1
-- **Statut** : À faire
 
 ## Contexte
 
 Le socle frontend compile (lint et build) et sert de base aux pages.
 Cette tâche ne touche pas de zone sensible.
-Elle ne démarre qu'une fois ses dépendances terminées.
+Elle peut démarrer sans attendre d'autre tâche.
 
 ## Checklist
 
 ### Critères d'acceptation
 
 - [ ] Client API avec credentials include et erreurs normalisées
-- [ ] Types TS identiques aux DTO du contrat
+- [ ] Types TS communs seulement (erreur, pagination) ; les types des DTO sont portés par les tâches de pages
 - [ ] npm run lint et npm run build passent
 - [ ] Composants réutilisables
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 

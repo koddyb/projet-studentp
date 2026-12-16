@@ -1,11 +1,10 @@
 # T-011 · Authentification et routes frontend
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 3 (interface et statistiques)
+- **Profil recommandé** : Membre 3 (interface et statistiques)
 - **Branche** : `feat/auth-frontend`
 - **Dépendances** : T-005, T-007
 - **Vague** : 2
 - **Revue croisée par défaut** : Membre 1
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,16 +20,11 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Route privée sans session redirige vers /login
 - [ ] Déconnexion disponible
 - [ ] Rôle exposé aux composants
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
+- [ ] Types TS des DTO de ces pages ajoutés à `frontend/src/lib/types.ts`, conformes au contrat (T-005)
 
 ## Fichiers concernés
 
+- `frontend/src/lib/types.ts`
 - `frontend/src/app/login/page.tsx`
 - `frontend/src/proxy.ts`
 - `frontend/src/lib/session.tsx`

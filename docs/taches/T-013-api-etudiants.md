@@ -1,11 +1,10 @@
 # T-013 · API étudiants
 
-- **Propriétaire** : à choisir par l'équipe — profil recommandé : Membre 1 (BDD et backend)
+- **Profil recommandé** : Membre 1 (BDD et backend)
 - **Branche** : `feat/api-etudiants`
 - **Dépendances** : T-008, T-010
 - **Vague** : 3
 - **Revue croisée par défaut** : Membre 2
-- **Statut** : À faire
 
 ## Contexte
 
@@ -21,13 +20,6 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 - [ ] Doublon d'email = 409
 - [ ] Recherche nom/email et filtre niveau
 - [ ] Seul ADMIN supprime ou crée un compte
-
-### Avancement
-
-- [ ] Coder
-- [ ] Tests
-- [ ] Revue de PR croisée par un autre membre
-- [ ] Merge
 
 ## Fichiers concernés
 
