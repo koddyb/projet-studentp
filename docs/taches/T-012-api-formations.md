@@ -16,10 +16,10 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] CRUD formations
-- [ ] Recherche (regex échappée), filtre catégorie et niveau, tri
-- [ ] Seul ADMIN supprime (403 sinon)
-- [ ] Validation des dates, du prix et de la capacité
+- [x] CRUD formations
+- [x] Recherche (regex échappée), filtre catégorie et niveau, tri
+- [x] Seul ADMIN supprime (403 sinon)
+- [x] Validation des dates, du prix et de la capacité
 
 ## Fichiers concernés
 
