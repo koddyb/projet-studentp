@@ -2,6 +2,7 @@ package fr.iris.formation.formation;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import fr.iris.formation.common.BusinessException;
@@ -116,6 +117,33 @@ class FormationServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting(error -> ((BusinessException) error).getStatus())
                 .isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void listRejectsInvalidPageSizeAndSort() {
+        assertThatThrownBy(() -> service.list(null, null, null, null, null, -1, 20, null))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.list(null, null, null, null, null, 0, 101, null))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.list(null, null, null, null, null, 0, 20, "unknown,asc"))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void listEscapesLiteralSearchAndReturnsPagination() {
+        Formation formation = new Formation(new ObjectId(), "Mongo.*DB", "Description", "Informatique",
+                Niveau.M1, new BigDecimal("19.95"), 12, 20, formateurId,
+                start, end, StatutFormation.OUVERTE);
+        when(mongo.count(any(Query.class), eq(Formation.class))).thenReturn(1L);
+        when(mongo.find(any(Query.class), eq(Formation.class))).thenReturn(List.of(formation));
+
+        PageResponse<FormationResponse> response = service.list(
+                "Mongo.*DB", "Informatique", Niveau.M1, StatutFormation.OUVERTE,
+                formateurId.toHexString(), 0, 20, "titre,asc");
+
+        assertThat(response.totalElements()).isEqualTo(1);
+        assertThat(response.content()).hasSize(1);
+        assertThat(response.content().getFirst().titre()).isEqualTo("Mongo.*DB");
     }
 
     private FormationRequest request(int capacity) {
