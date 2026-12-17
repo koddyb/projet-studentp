@@ -108,6 +108,42 @@ class FormationServiceTest {
     }
 
     @Test
+    void updateAllowsKeepingAnInactiveFormateur() {
+        ObjectId formationId = new ObjectId();
+        Formation existing = new Formation(formationId, "Ancien titre", "Description", "Informatique",
+                Niveau.M1, new BigDecimal("19.95"), 12, 20, formateurId,
+                start, end, StatutFormation.OUVERTE);
+        when(formations.findById(formationId)).thenReturn(Optional.of(existing));
+        when(formateurs.findById(formateurId)).thenReturn(Optional.of(
+                new Formateur(formateurId, "Doe", "John", "john@example.test", "MongoDB")));
+        when(utilisateurs.findById(formateurId)).thenReturn(Optional.of(
+                new Utilisateur(formateurId, "john@example.test", "hash",
+                        Role.FORMATEUR, StatutCompte.INACTIF, start)));
+        when(formations.save(any(Formation.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(service.update(formationId, request(20)).titre()).isEqualTo("MongoDB");
+    }
+
+    @Test
+    void updateRejectsNewAssignmentToInactiveFormateur() {
+        ObjectId formationId = new ObjectId();
+        Formation existing = new Formation(formationId, "MongoDB", "Description", "Informatique",
+                Niveau.M1, new BigDecimal("19.95"), 12, 20, new ObjectId(),
+                start, end, StatutFormation.OUVERTE);
+        when(formations.findById(formationId)).thenReturn(Optional.of(existing));
+        when(formateurs.findById(formateurId)).thenReturn(Optional.of(
+                new Formateur(formateurId, "Doe", "John", "john@example.test", "MongoDB")));
+        when(utilisateurs.findById(formateurId)).thenReturn(Optional.of(
+                new Utilisateur(formateurId, "john@example.test", "hash",
+                        Role.FORMATEUR, StatutCompte.INACTIF, start)));
+
+        assertThatThrownBy(() -> service.update(formationId, request(20)))
+                .isInstanceOf(BusinessException.class)
+                .extracting(error -> ((BusinessException) error).getStatus())
+                .isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    @Test
     void deleteRejectsFormationWithEnrollments() {
         ObjectId formationId = new ObjectId();
         when(formations.existsById(formationId)).thenReturn(true);
