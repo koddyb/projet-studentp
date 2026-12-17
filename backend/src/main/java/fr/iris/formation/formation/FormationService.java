@@ -118,7 +118,9 @@ public class FormationService {
         Formation existing = formations.findById(id).orElseThrow(() ->
                 new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Formation inexistante."));
         ObjectId formateurId = validateRequest(request);
-        validateFormateur(formateurId);
+        if (!formateurId.equals(existing.formateurId())) {
+            validateFormateur(formateurId);
+        }
 
         long enrolled = mongo.count(new Query(Criteria.where("formationId").is(id)
                         .andOperator(Criteria.where("statut").nin(StatutInscription.ANNULEE))),
