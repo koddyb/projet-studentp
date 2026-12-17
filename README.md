@@ -43,7 +43,7 @@ Ouvrir ensuite `.env` et remplacer **chaque valeur `CHANGE_ME`** restante :
 | --- | --- |
 | `MONGO_ROOT_USER`, `MONGO_ROOT_PASSWORD` | Administrateur MongoDB |
 | `MONGO_APP_USER`, `MONGO_APP_PASSWORD` | Utilisateur MongoDB de l'API |
-| `JWT_SECRET` | Déjà rempli par `make secret` |
+| `JWT_SECRET` | Déjà rempli par `make secret` ; au moins 32 octets UTF-8 |
 
 Les mots de passe sont insérés tels quels dans une URI MongoDB : éviter les caractères `@ : / ? # %`. Des valeurs hexadécimales conviennent (`openssl rand -hex 12`). Le fichier `.env` n'est jamais commité.
 
@@ -64,7 +64,11 @@ Le premier lancement est long (images et dépendances à télécharger).
 | MongoDB | `localhost:27017` (depuis la machine locale seulement) |
 | Mongo Express (optionnel, après `make dev-tools`) | http://localhost:8081 |
 
-Seule la route de santé de l'API est publique ; les autres routes sont refusées tant que l'authentification n'est pas développée.
+La santé et les routes `/auth/csrf`, `/auth/login` et `/auth/register` sont publiques.
+Les autres routes exigent une session. Avant chaque requête modifiant les
+données, appeler `GET /auth/csrf`, conserver son cookie et transmettre le
+`token` dans l'en-tête `X-CSRF-Token`. Renouveler ce jeton après connexion ou
+déconnexion. Voir le [contrat d'API](docs/api-contract.md#session-csrf-et-cors).
 
 Mongo Express n'a pas de mot de passe et se connecte avec le compte administrateur : à réserver au poste local.
 
@@ -82,6 +86,12 @@ docker compose -f docker-compose.yml up --build -d --wait
 ```
 
 Ce mode exige un `.env` rempli. Les deux modes partagent le même volume de données.
+MongoDB utilise un replica set à un seul membre, nécessaire aux transactions.
+Le service `mongo-replica-init` l'initialise et attend l'élection du primaire.
+Conserver ensemble les volumes `mongo-data` et `mongo-config` : ce dernier
+contient la clé interne MongoDB et ne doit pas être partagé ou commité.
+Pour une base existante, effectuer une sauvegarde avant la mise à jour et
+conserver les identifiants MongoDB existants.
 
 ## Commandes courantes
 
@@ -101,10 +111,15 @@ Ce mode exige un `.env` rempli. Les deux modes partagent le même volume de donn
 | `make e2e` | Tests Playwright (`e2e/`) | Stack démarrée, Node.js 24, Chromium de Playwright |
 
 `make test` ne démarre pas MongoDB (`--no-deps`) : lancer `make up` avant les
-tests de persistance. En local, ces tests utilisent `TEST_MONGODB_URI` si elle
-est définie, sinon `MONGODB_URI`, ou à défaut
-`mongodb://localhost:27017/formation_test`. Ils ne suppriment que les documents
-créés par les tests.
+tests de persistance et de transaction. En local, ces tests utilisent
+`TEST_MONGODB_URI` si elle est définie, sinon `MONGODB_URI`, ou à défaut
+`mongodb://localhost:27017/formation_test`. Il faut un replica set et les
+index uniques sur les emails des collections `utilisateurs` et `etudiants`.
+Depuis la machine hôte, pour utiliser le MongoDB de Compose, définir
+`TEST_MONGODB_URI` avec les identifiants applicatifs de `.env`, la base
+configurée et `?directConnection=true` : le nom interne `mongo` n'est pas
+résolu par la machine hôte. Utiliser de préférence une base dédiée aux tests ;
+les tests ne suppriment que les documents qu'ils créent.
 
 `make e2e` installe les paquets npm mais pas le navigateur. Une première fois :
 

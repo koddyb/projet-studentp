@@ -69,9 +69,10 @@ Dans les **services**. Le frontend peut anticiper une saisie invalide, mais il n
 | Droits sur les notes (RG-06, RG-07, RG-22) | `inscription` | rôles contrôlés par Spring Security |
 | Suppression contrôlée (RG-08, RG-09, RG-20, RG-21) | `formation`, `etudiant`, `formateur` (T-019) | aucune |
 
-## Authentification (prévu, T-010 et T-011)
+## Authentification (T-010 et T-011)
 
-Aujourd'hui, `SecurityConfig` ouvre la seule route de santé, refuse le reste et désactive la protection CSRF.
+L'API ouvre les routes de santé et les routes publiques d'authentification ;
+les autres requêtes exigent une session. Le frontend reste à réaliser en T-011.
 
 ```mermaid
 sequenceDiagram
@@ -79,7 +80,9 @@ sequenceDiagram
     participant A as API
     participant M as MongoDB
 
-    N->>A: POST /auth/login (email, mot de passe)
+    N->>A: GET /auth/csrf
+    A-->>N: jeton CSRF + cookie de protection
+    N->>A: POST /auth/login (identifiants + jeton CSRF)
     A->>M: recherche dans utilisateurs
     A->>A: vérifie le hachage BCrypt et le statut du compte
     A-->>N: 200 + Set-Cookie JWT (httpOnly, SameSite)
@@ -94,9 +97,16 @@ sequenceDiagram
 - Le JWT est dans un cookie `httpOnly` : le JavaScript du navigateur ne le lit pas.
 - Le secret de signature vient de `JWT_SECRET`, jamais du code.
 - Un compte `INACTIF` ne peut pas se connecter (RG-28).
+- L'inscription crée le compte et le profil étudiant dans une transaction
+  MongoDB, sur un replica set à un seul membre.
+- Les requêtes modifiant les données nécessitent un jeton CSRF ; le client le
+  renouvelle après connexion ou déconnexion.
 - Côté frontend, `proxy.ts` redirige vers `/login` sans session. C'est du confort de navigation : l'autorisation réelle reste dans l'API.
 
-À trancher dans le contrat d'API (T-005) et T-010 : préfixe des routes, stratégie CSRF (le cookie est envoyé automatiquement par le navigateur), configuration CORS entre les ports 3000 et 8080, et lecture de la session par le frontend. Sur `localhost`, le cookie est partagé entre les ports ; ce ne serait pas le cas avec deux domaines différents.
+La configuration CORS entre les ports 3000 et 8080 reste à réaliser en T-024.
+Sur `localhost`, le cookie est partagé entre les ports ; ce ne serait pas le
+cas avec deux domaines différents. Les détails de session sont dans le
+[contrat d'API](api-contract.md#session-csrf-et-cors).
 
 ## Frontend (`frontend/src/`)
 
