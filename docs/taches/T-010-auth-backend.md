@@ -16,11 +16,11 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] POST /auth/login pose un cookie httpOnly SameSite ; logout l'expire
-- [ ] Route sans cookie = 401, mauvais rôle = 403
-- [ ] PreAuthorize actif pour les tâches suivantes
-- [ ] Secret lu depuis JWT_SECRET
-- [ ] Tests pour les 3 rôles
+- [x] POST /auth/login pose un cookie httpOnly SameSite ; logout l'expire
+- [x] Route sans cookie = 401, mauvais rôle = 403
+- [x] PreAuthorize actif pour les tâches suivantes
+- [x] Secret lu depuis JWT_SECRET
+- [x] Tests pour les 3 rôles
 
 ## Fichiers concernés
 
