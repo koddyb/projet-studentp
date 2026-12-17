@@ -25,6 +25,9 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -65,10 +68,14 @@ class AuthIntegrationTest {
     @Autowired private EtudiantRepository students;
     @Autowired private PasswordEncoder passwords;
     @Autowired private JwtTokens tokens;
+    @Autowired private MongoTemplate mongo;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
+        // Mirror db/init/01-init.js: bare test Mongo has no unique email indexes.
+        mongo.indexOps("utilisateurs").createIndex(new Index().on("email", Sort.Direction.ASC).unique());
+        mongo.indexOps("etudiants").createIndex(new Index().on("email", Sort.Direction.ASC).unique());
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
     }
 
