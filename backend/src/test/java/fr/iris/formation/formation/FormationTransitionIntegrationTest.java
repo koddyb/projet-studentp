@@ -18,10 +18,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 
 @SpringBootTest(properties = {
         "JWT_SECRET=test-only-signing-key-with-at-least-32-bytes",
@@ -37,9 +39,8 @@ class FormationTransitionIntegrationTest {
     private final List<ObjectId> inscriptionIds = new ArrayList<>();
 
     @Autowired private FormationService service;
-    @Autowired private FormationRepository formations;
+    @MockitoSpyBean private FormationRepository formations;
     @Autowired private InscriptionRepository inscriptions;
-    @Autowired private TransactionTemplate transactions;
 
     @BeforeEach
     void createFormation() {
@@ -88,11 +89,10 @@ class FormationTransitionIntegrationTest {
     @Test
     void failureRollsBackFormationAndInscriptionChanges() {
         ObjectId pending = inscription(formationId, StatutInscription.EN_ATTENTE, null);
+        doThrow(new IllegalStateException("test rollback")).when(formations).save(any(Formation.class));
 
-        assertThatThrownBy(() -> transactions.executeWithoutResult(status -> {
-            service.update(formationId, request(StatutFormation.ANNULEE));
-            throw new IllegalStateException("test rollback");
-        })).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.update(formationId, request(StatutFormation.ANNULEE)))
+                .isInstanceOf(IllegalStateException.class);
 
         assertStatus(pending, StatutInscription.EN_ATTENTE);
         assertThat(formations.findById(formationId).orElseThrow().statut()).isEqualTo(StatutFormation.OUVERTE);
