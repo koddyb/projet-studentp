@@ -6,6 +6,7 @@ import java.util.regex.Pattern;
 
 import fr.iris.formation.common.BusinessException;
 import fr.iris.formation.domain.Formation;
+import fr.iris.formation.domain.Inscription;
 import fr.iris.formation.domain.Niveau;
 import fr.iris.formation.domain.StatutCompte;
 import fr.iris.formation.domain.StatutFormation;
@@ -21,8 +22,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class FormationService {
@@ -114,6 +117,7 @@ public class FormationService {
         return FormationResponse.from(formations.save(formation));
     }
 
+    @Transactional
     public FormationResponse update(ObjectId id, FormationRequest request) {
         Formation existing = formations.findById(id).orElseThrow(() ->
                 new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Formation inexistante."));
@@ -131,6 +135,18 @@ public class FormationService {
         }
 
         Formation updated = formationFromRequest(id, formateurId, request);
+        if (existing.statut() != request.statut()) {
+            if (request.statut() == StatutFormation.ANNULEE) {
+                Query inscriptions = Query.query(Criteria.where("formationId").is(id).and("note").is(null));
+                mongo.updateMulti(inscriptions, Update.update("statut", StatutInscription.ANNULEE),
+                        Inscription.class);
+            } else if (request.statut() == StatutFormation.TERMINEE) {
+                Query inscriptions = Query.query(Criteria.where("formationId").is(id)
+                        .and("statut").is(StatutInscription.EN_ATTENTE).and("note").is(null));
+                mongo.updateMulti(inscriptions, Update.update("statut", StatutInscription.ANNULEE),
+                        Inscription.class);
+            }
+        }
         return FormationResponse.from(formations.save(updated));
     }
 
