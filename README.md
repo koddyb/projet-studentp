@@ -97,10 +97,14 @@ Ce mode exige un `.env` rempli. Les deux modes partagent le même volume de donn
 | Commande | Ce qu'elle fait | Prérequis |
 | --- | --- | --- |
 | `make test` | Tests JUnit dans un conteneur backend | Docker, `.env` rempli |
-| `make test-local` | Tests JUnit sur la machine | JDK 21 |
+| `make test-local` | Tests JUnit sur la machine | JDK 21, MongoDB démarré |
 | `make e2e` | Tests Playwright (`e2e/`) | Stack démarrée, Node.js 24, Chromium de Playwright |
 
-`make test` ne démarre pas MongoDB (`--no-deps`) : pour un test qui a besoin de la base, lancer `make up` avant.
+`make test` ne démarre pas MongoDB (`--no-deps`) : lancer `make up` avant les
+tests de persistance. En local, ces tests utilisent `TEST_MONGODB_URI` si elle
+est définie, sinon `MONGODB_URI`, ou à défaut
+`mongodb://localhost:27017/formation_test`. Ils ne suppriment que les documents
+créés par les tests.
 
 `make e2e` installe les paquets npm mais pas le navigateur. Une première fois :
 
@@ -111,7 +115,9 @@ cd .. && make up && make e2e
 
 Les tests visent `http://localhost:3000` et `http://localhost:8080` ; les variables `E2E_BASE_URL` et `E2E_API_URL` permettent de changer ces adresses.
 
-La CI (GitHub Actions) tourne sur les pull requests et sur `main` : `./mvnw -B verify`, lint et build du frontend, puis E2E sur la stack prod-like.
+La CI (GitHub Actions) tourne sur les pull requests et sur `main` : `./mvnw -B verify`
+avec un service MongoDB de test, lint et build du frontend, puis E2E sur la stack
+prod-like.
 
 ## Dépannage
 
