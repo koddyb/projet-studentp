@@ -108,6 +108,7 @@ Index existants : `_id` unique et `email` unique.
 | `titre` | `String` | Titre de la formation. |
 | `description` | `String` | Description de la formation. |
 | `categorie` | `String` | Catégorie utilisée pour les filtres et statistiques. |
+| `niveau` | `String` | Niveau visé : `L1`, `L2`, `L3`, `M1` ou `M2`. |
 | `prix` | `Decimal128` | Prix en euros, supérieur ou égal à zéro. |
 | `dureeHeures` | `Int32` | Durée en heures, strictement positive. |
 | `capaciteMax` | `Int32` | Nombre maximal de places, strictement positif. |
