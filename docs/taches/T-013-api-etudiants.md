@@ -16,10 +16,10 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] CRUD étudiants
-- [ ] Doublon d'email = 409
-- [ ] Recherche nom/email et filtre niveau
-- [ ] Seul ADMIN supprime ou crée un compte
+- [x] CRUD étudiants
+- [x] Doublon d'email = 409
+- [x] Recherche nom/email et filtre niveau
+- [x] Seul ADMIN supprime ou crée un compte
 
 ## Fichiers concernés
 
