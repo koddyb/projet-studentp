@@ -2,6 +2,18 @@ services:
   mongo:
     image: mongo:7
     restart: unless-stopped
+    entrypoint:
+      - bash
+      - -ec
+      - |
+        key=/data/configdb/replica.key
+        if [ ! -s "$$key" ]; then
+          umask 077
+          dd if=/dev/urandom bs=756 count=1 status=none | base64 | tr -d '\n' > "$$key"
+        fi
+        chown mongodb:mongodb "$$key"
+        chmod 400 "$$key"
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile "$$key"
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?set in .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set in .env}
@@ -13,6 +25,7 @@ services:
       - "127.0.0.1:${MONGO_PORT:-27017}:27017"
     volumes:
       - mongo-data:/data/db
+      - mongo-config:/data/configdb
       - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
@@ -20,17 +33,32 @@ services:
       timeout: 5s
       retries: 12
 
+  mongo-replica-init:
+    image: mongo:7
+    restart: "no"
+    environment:
+      MONGO_ROOT_USER: ${MONGO_ROOT_USER:?set in .env}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set in .env}
+    volumes:
+      - ./db/init-replica.js:/init-replica.js:ro
+    command: ["mongosh", "--quiet", "--host", "mongo", "/init-replica.js"]
+    depends_on:
+      mongo:
+        condition: service_healthy
+
   backend:
     build: ./backend
     restart: unless-stopped
     environment:
-      MONGODB_URI: mongodb://${MONGO_APP_USER}:${MONGO_APP_PASSWORD}@mongo:27017/${MONGO_DB:-formation}
+      MONGODB_URI: mongodb://${MONGO_APP_USER}:${MONGO_APP_PASSWORD}@mongo:27017/${MONGO_DB:-formation}?replicaSet=rs0
       JWT_SECRET: ${JWT_SECRET:?set in .env}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:
       mongo:
         condition: service_healthy
+      mongo-replica-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
       interval: 10s
@@ -70,3 +98,4 @@ services:
 
 volumes:
   mongo-data:
+  mongo-config:
