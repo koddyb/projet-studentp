@@ -52,6 +52,11 @@ public class FormationService {
 
     public PageResponse<FormationResponse> list(String q, String categorie, Niveau niveau,
             StatutFormation statut, String formateurId, int page, int size, String sort) {
+        return listForFormateur(null, q, categorie, niveau, statut, formateurId, page, size, sort);
+    }
+
+    public PageResponse<FormationResponse> listForFormateur(ObjectId scope, String q, String categorie, Niveau niveau,
+            StatutFormation statut, String formateurId, int page, int size, String sort) {
         if (page < 0) {
             throw validation("La page doit être supérieure ou égale à zéro.");
         }
@@ -92,8 +97,12 @@ public class FormationService {
         if (statut != null) {
             query.addCriteria(Criteria.where("statut").is(statut));
         }
-        if (formateurId != null && !formateurId.isBlank()) {
-            query.addCriteria(Criteria.where("formateurId").is(parseId(formateurId)));
+        ObjectId filter = formateurId != null && !formateurId.isBlank() ? parseId(formateurId) : null;
+        if (scope != null && filter != null) {
+            query.addCriteria(new Criteria().andOperator(Criteria.where("formateurId").is(scope),
+                    Criteria.where("formateurId").is(filter)));
+        } else if (scope != null || filter != null) {
+            query.addCriteria(Criteria.where("formateurId").is(scope != null ? scope : filter));
         }
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, field).and(Sort.by("id")));
