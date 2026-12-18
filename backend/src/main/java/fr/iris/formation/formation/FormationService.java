@@ -20,6 +20,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
@@ -159,8 +160,12 @@ public class FormationService {
         return FormationResponse.from(formations.save(updated));
     }
 
+    @Transactional
     public void delete(ObjectId id) {
-        if (!formations.existsById(id)) {
+        Formation existing = mongo.findAndModify(Query.query(Criteria.where("_id").is(id)),
+                new Update().inc("_inscriptionRevision", 1),
+                FindAndModifyOptions.options().returnNew(true), Formation.class);
+        if (existing == null) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Formation inexistante.");
         }
         long dependencies = mongo.count(new Query(Criteria.where("formationId").is(id)), "inscriptions");

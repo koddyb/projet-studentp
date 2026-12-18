@@ -16,11 +16,11 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] Inscrire et annuler
-- [ ] Double inscription = 409
-- [ ] Formation pleine refusée
-- [ ] Lister par étudiant et par formation
-- [ ] Un étudiant n'agit que sur lui-même
+- [x] Inscrire et annuler
+- [x] Double inscription = 409
+- [x] Formation pleine refusée
+- [x] Lister par étudiant et par formation
+- [x] Un étudiant n'agit que sur lui-même
 
 ## Fichiers concernés
 
