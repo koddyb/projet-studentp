@@ -19,7 +19,9 @@ import fr.iris.formation.repository.UtilisateurRepository;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpStatus;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -146,7 +148,10 @@ class FormationServiceTest {
     @Test
     void deleteRejectsFormationWithEnrollments() {
         ObjectId formationId = new ObjectId();
-        when(formations.existsById(formationId)).thenReturn(true);
+        when(mongo.findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class),
+                eq(Formation.class))).thenReturn(new Formation(formationId, "MongoDB", "Description",
+                "Informatique", Niveau.M1, BigDecimal.TEN, 12, 20, formateurId,
+                start, end, StatutFormation.OUVERTE));
         when(mongo.count(any(Query.class), eq("inscriptions"))).thenReturn(1L);
 
         assertThatThrownBy(() -> service.delete(formationId))
