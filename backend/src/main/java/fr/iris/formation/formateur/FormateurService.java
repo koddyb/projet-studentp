@@ -98,6 +98,7 @@ public class FormateurService {
         return PageResponse.from(new PageImpl<>(content, pageable, total));
     }
 
+    @Transactional(readOnly = true)
     public FormateurResponse get(ObjectId id) {
         return FormateurResponse.from(findFormateur(id), findAccount(id));
     }
