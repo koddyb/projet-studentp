@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -65,6 +67,7 @@ class FormateurIntegrationTest {
     @MockitoSpyBean private FormateurRepository formateurs;
     @Autowired private FormationRepository formations;
     @Autowired private FormateurService service;
+    @Autowired private MongoTemplate mongo;
     @Autowired private PasswordEncoder passwords;
     @Autowired private JwtTokens tokens;
     private MockMvc mvc;
@@ -172,7 +175,7 @@ class FormateurIntegrationTest {
         CountDownLatch profileRead = new CountDownLatch(1);
         CountDownLatch deleted = new CountDownLatch(1);
         doAnswer(invocation -> {
-            Object result = invocation.callRealMethod();
+            Optional<Formateur> result = Optional.ofNullable(mongo.findById(teacher, Formateur.class));
             profileRead.countDown();
             if (!deleted.await(10, TimeUnit.SECONDS)) {
                 throw new IllegalStateException("Suppression concurrente non terminée.");
