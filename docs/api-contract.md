@@ -76,13 +76,14 @@ l'inscription, la connexion et la déconnexion. Le serveur lie le jeton à un
 cookie de protection et vérifie leur correspondance ; la validation ne doit pas
 reposer sur un jeton fourni uniquement par le client. Le client renouvelle le
 jeton après connexion ou déconnexion. Le cookie JWT reste illisible par
-JavaScript. Le mécanisme concret et les attributs des cookies seront vérifiés
-en T-010 et T-024.
+JavaScript. Le mécanisme CSRF et les attributs des cookies sont établis en
+T-010 ; la configuration CORS est réalisée en T-024.
 
-CORS autorise uniquement l'origine configurée du frontend et les credentials ;
-pas d'origine `*` avec credentials. En production, la configuration des
-domaines et des attributs de cookies doit permettre cette communication sans
-affaiblir la protection CSRF.
+CORS autorise uniquement l'origine exacte définie par `FRONTEND_ORIGIN`
+(`http://localhost:3000` par défaut) et les credentials ; pas d'origine `*`
+avec credentials. En production, définir cette variable sur l'origine HTTPS du
+frontend et vérifier les attributs des cookies sans affaiblir la protection
+CSRF.
 
 | Méthode et chemin | Rôle | Corps → réponse | Succès | Erreurs particulières |
 | --- | --- | --- | --- | --- |
@@ -281,7 +282,7 @@ du formateur ne contient que ses propres formations.
 
 - T-006 doit confirmer le format d'erreur proposé avant son utilisation par le
   backend et le client HTTP.
-- La stratégie de jeton CSRF, les attributs exacts des cookies et le CORS doivent
-  être vérifiés lors de T-010 et T-024.
+- La stratégie de jeton CSRF et les attributs des cookies sont établis en T-010 ;
+  le CORS limité à `FRONTEND_ORIGIN` et les en-têtes HTTP sont configurés en T-024.
 - La revue de T-005 doit recueillir un commentaire de validation des membres
   chargés du modèle/backend et de l'interface (M1 et M3).
