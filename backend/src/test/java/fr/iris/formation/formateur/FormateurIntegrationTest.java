@@ -4,6 +4,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import com.jayway.jsonpath.JsonPath;
 import fr.iris.formation.domain.Formateur;
@@ -36,6 +39,8 @@ import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -59,6 +64,7 @@ class FormateurIntegrationTest {
     @Autowired private UtilisateurRepository users;
     @MockitoSpyBean private FormateurRepository formateurs;
     @Autowired private FormationRepository formations;
+    @Autowired private FormateurService service;
     @Autowired private PasswordEncoder passwords;
     @Autowired private JwtTokens tokens;
     private MockMvc mvc;
@@ -159,6 +165,31 @@ class FormateurIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(createBody(email)))
                 .andExpect(status().isConflict());
         assertThat(users.findByEmail(email)).isEmpty();
+    }
+
+    @Test
+    void readUsesOneSnapshotWhenAccountAndProfileAreDeleted() throws Exception {
+        CountDownLatch profileRead = new CountDownLatch(1);
+        CountDownLatch deleted = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            Object result = invocation.callRealMethod();
+            profileRead.countDown();
+            if (!deleted.await(10, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Suppression concurrente non terminée.");
+            }
+            return result;
+        }).when(formateurs).findById(eq(teacher));
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var result = executor.submit(() -> service.get(teacher));
+            try {
+                assertThat(profileRead.await(10, TimeUnit.SECONDS)).isTrue();
+                formateurs.deleteById(teacher);
+                users.deleteById(teacher);
+            } finally {
+                deleted.countDown();
+            }
+            assertThat(result.get(10, TimeUnit.SECONDS).id()).isEqualTo(teacher.toHexString());
+        }
     }
 
     @Test
