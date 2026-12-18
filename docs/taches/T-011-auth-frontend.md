@@ -16,11 +16,11 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] La page de connexion affiche les erreurs
-- [ ] Route privée sans session redirige vers /login
-- [ ] Déconnexion disponible
-- [ ] Rôle exposé aux composants
-- [ ] Types TS des DTO de ces pages ajoutés à `frontend/src/lib/types.ts`, conformes au contrat (T-005)
+- [x] La page de connexion affiche les erreurs
+- [x] Route privée sans session redirige vers /login
+- [x] Déconnexion disponible
+- [x] Rôle exposé aux composants
+- [x] Types TS des DTO de ces pages ajoutés à `frontend/src/lib/types.ts`, conformes au contrat (T-005)
 
 ## Fichiers concernés
 
