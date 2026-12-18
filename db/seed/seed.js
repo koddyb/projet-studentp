@@ -109,18 +109,40 @@ for (let number = 201; number <= 230; number += 1) {
   });
 }
 
+// Demo grade for a confirmed enrollment, or null for one in four of them.
+// Fully deterministic: a level per student (6 to 17) plus a small variation per
+// enrollment (0 to 2), in quarter points. These constants give 30 students two
+// grades and put two equal averages (17.00) in the top 5 students.
+const gradeFor = (index, studentNumber) => {
+  if (index % 4 === 0) {
+    return null;
+  }
+  const level = 6 + ((studentNumber * 8) % 23) / 2;
+  const variation = ((index * 5) % 9) / 4;
+  return Decimal128.fromString((level + variation).toFixed(2));
+};
+
+let gradeCount = 0;
+
 for (let number = 301; number <= 500; number += 1) {
   const index = number - 300;
   const id = enrollmentId(number);
   const studentNumber = 1 + ((index - 1) % 100);
   const formationNumber = 201 + ((index - 1) % 30);
+  const statut = index <= 140 ? "CONFIRMEE" : "EN_ATTENTE";
+  const note = statut === "CONFIRMEE" ? gradeFor(index, studentNumber) : null;
+
+  if (note !== null) {
+    gradeCount += 1;
+  }
 
   upsert(inscriptions, {
     _id: id,
     etudiantId: studentId(studentNumber),
     formationId: formationId(formationNumber),
     dateInscription: new Date(Date.UTC(2026, 0, 1 + ((index - 1) % 28))),
-    statut: index <= 140 ? "CONFIRMEE" : "EN_ATTENTE",
+    statut,
+    ...(note === null ? {} : { note }),
   });
 }
 
@@ -129,6 +151,7 @@ print("- 100 etudiants");
 print("- 20 formateurs");
 print("- 30 formations");
 print("- 200 inscriptions");
+print(`- ${gradeCount} notes`);
 print("- Comptes demo: admin@demo.test / Admin123!");
 print("- Comptes demo: formateur01@demo.test / Formateur123!");
 print("- Comptes demo: etudiant001@demo.test / Etudiant123!");
