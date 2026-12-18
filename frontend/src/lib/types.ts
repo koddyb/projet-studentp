@@ -21,3 +21,19 @@ export interface Page<T> {
   totalElements: number;
   totalPages: number;
 }
+
+export type Role = "ADMIN" | "FORMATEUR" | "ETUDIANT";
+
+export type StatutCompte = "ACTIF" | "INACTIF";
+
+export interface SessionResponse {
+  id: string;
+  email: string;
+  role: Role;
+  statut: StatutCompte;
+}
+
+export interface LoginRequest {
+  email: string;
+  motDePasse: string;
+}
