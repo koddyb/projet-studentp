@@ -16,10 +16,10 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] CRUD formateurs
-- [ ] Doublon d'email = 409
-- [ ] GET /formateurs/{id}/formations
-- [ ] Seul ADMIN supprime
+- [x] CRUD formateurs
+- [x] Doublon d'email = 409
+- [x] GET /formateurs/{id}/formations
+- [x] Seul ADMIN supprime
 
 ## Fichiers concernés
 
