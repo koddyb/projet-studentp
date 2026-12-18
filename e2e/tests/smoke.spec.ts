@@ -8,7 +8,8 @@ test("backend is healthy", async ({ request }) => {
   expect((await res.json()).status).toBe("UP");
 });
 
-test("frontend home page loads", async ({ page }) => {
+test("unauthenticated visitors are redirected to login", async ({ page }) => {
   const res = await page.goto("/");
   expect(res?.ok()).toBeTruthy();
+  await expect(page).toHaveURL(/\/login$/);
 });
