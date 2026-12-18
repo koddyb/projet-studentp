@@ -16,11 +16,11 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] CORS limité à l'origine du front
-- [ ] Opérateur Mongo injecté refusé
-- [ ] En-têtes de sécurité
-- [ ] securite.md explique l'équivalent de htmlspecialchars (échappement React + validation)
-- [ ] Tests d'injection
+- [x] CORS limité à l'origine du front
+- [x] Opérateur Mongo injecté refusé
+- [x] En-têtes de sécurité
+- [x] securite.md explique l'équivalent de htmlspecialchars (échappement React + validation)
+- [x] Tests d'injection
 
 ## Fichiers concernés
 
