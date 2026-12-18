@@ -16,10 +16,10 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] 7 statistiques : totaux, inscriptions par formation, formations par catégorie, prix moyen, moyenne générale, top 5 formations, top 5 étudiants
-- [ ] Pipelines avec match, group, project, sort, limit, lookup, unwind
-- [ ] Réservé ADMIN, vue réduite FORMATEUR
-- [ ] Pipelines commentés pour le rapport
+- [x] 7 statistiques : totaux, inscriptions par formation, formations par catégorie, prix moyen, moyenne générale, top 5 formations, top 5 étudiants
+- [x] Pipelines avec match, group, project, sort, limit, lookup, unwind
+- [x] Réservé ADMIN, vue réduite FORMATEUR
+- [x] Pipelines commentés pour le rapport
 
 ## Fichiers concernés
 
