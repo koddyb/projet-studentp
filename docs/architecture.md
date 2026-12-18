@@ -103,10 +103,11 @@ sequenceDiagram
   renouvelle après connexion ou déconnexion.
 - Côté frontend, `proxy.ts` redirige vers `/login` sans session. C'est du confort de navigation : l'autorisation réelle reste dans l'API.
 
-La configuration CORS entre les ports 3000 et 8080 reste à réaliser en T-024.
-Sur `localhost`, le cookie est partagé entre les ports ; ce ne serait pas le
-cas avec deux domaines différents. Les détails de session sont dans le
-[contrat d'API](api-contract.md#session-csrf-et-cors).
+Le backend autorise uniquement l'origine configurée par `FRONTEND_ORIGIN`
+(`http://localhost:3000` par défaut), avec les credentials nécessaires aux
+cookies de session. Sur `localhost`, le cookie est partagé entre les ports ;
+ce ne serait pas le cas avec deux domaines différents. Les détails de session
+sont dans le [contrat d'API](api-contract.md#session-csrf-et-cors).
 
 ## Frontend (`frontend/src/`)
 
