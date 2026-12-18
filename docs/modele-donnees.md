@@ -141,8 +141,16 @@ document plutôt que d'en créer un autre.
 Les inscriptions `EN_ATTENTE` et `CONFIRMEE` occupent une place ; une annulation
 libère cette place. Le contrôle de capacité doit rester correct pour des demandes
 simultanées : un simple comptage suivi d'une insertion ne suffit pas. Le choix
-du mécanisme de concurrence et la gestion des échecs sont à traiter lors de
-T-017, en tenant compte du déploiement MongoDB utilisé. Seule une inscription
+du mécanisme de concurrence doit tenir compte du déploiement MongoDB utilisé.
+L'API utilise des transactions sur un replica set et incrémente le champ technique
+`_inscriptionRevision` sur la formation avant de compter ses inscriptions. Les
+créations et transitions d'inscription ainsi que les modifications et suppressions
+de formation doivent continuer à écrire le document de formation dans la même
+transaction afin de détecter les accès concurrents. Une création ou une validation
+écrit aussi le profil et le compte étudiant pour détecter les modifications ou
+suppression concurrentes. Ces champs techniques ne sont pas exposés par l'API ;
+un conflit de transaction sur une inscription renvoie `409` et peut être réessayé.
+Seule une inscription
 confirmée peut être notée. Les suppressions et transitions de statut doivent
 respecter RG-18 à RG-21 et RG-30 à RG-32.
 
