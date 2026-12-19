@@ -16,10 +16,10 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] Note hors 0-20 = 400
-- [ ] Un formateur ne note que ses étudiants (403 sinon)
-- [ ] Un étudiant ne voit que ses notes
-- [ ] Moyenne d'un étudiant calculée
+- [x] Note hors 0-20 = 400
+- [x] Un formateur ne note que ses étudiants (403 sinon)
+- [x] Un étudiant ne voit que ses notes
+- [x] Moyenne d'un étudiant calculée
 
 ## Fichiers concernés
 

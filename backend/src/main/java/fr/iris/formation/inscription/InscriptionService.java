@@ -220,7 +220,7 @@ public class InscriptionService {
         }
     }
 
-    private Inscription findInscription(ObjectId id) {
+    Inscription findInscription(ObjectId id) {
         return inscriptions.findById(id).orElseThrow(() ->
                 new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Inscription inexistante."));
     }
@@ -260,7 +260,7 @@ public class InscriptionService {
                 inscription.formationId(), inscription.dateInscription(), statut, inscription.note())));
     }
 
-    private <T> T write(Supplier<T> operation) {
+    <T> T write(Supplier<T> operation) {
         try {
             return Objects.requireNonNull(transactions.execute(status -> operation.get()));
         } catch (DuplicateKeyException exception) {
@@ -282,7 +282,7 @@ public class InscriptionService {
         return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", message);
     }
 
-    private BusinessException conflict(String message) {
+    BusinessException conflict(String message) {
         return new BusinessException(HttpStatus.CONFLICT, "CONFLICT", message);
     }
 
