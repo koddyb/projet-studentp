@@ -144,7 +144,6 @@ class NoteIntegrationTest {
         grade(enrollment, student, body).andExpect(status().isForbidden());
         grade(enrollment, otherTeacher, body).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        // A refused request does not even touch the formation used as a lock
         assertThat(raw("inscriptions", enrollment)).isEqualTo(enrollmentBefore);
         assertThat(raw("formations", formation)).isEqualTo(formationBefore);
 
@@ -274,6 +273,17 @@ class NoteIntegrationTest {
     // --- Concurrency: one transaction is held open while the other request runs, so each order is certain
 
     @Test
+    void twoStudentsOfTheSameFormationCanBeGradedAtTheSameTime() {
+        ObjectId other = enrollment(student(), formation, StatutInscription.CONFIRMEE, null, ENROLLED);
+        transaction().executeWithoutResult(status -> {
+            gradeAsTeacher();
+            inAnotherThread(() -> noteService.grade(other, new BigDecimal("12"), user(teacher, Role.FORMATEUR)));
+        });
+        assertEnrollment(StatutInscription.CONFIRMEE, "15");
+        assertThat(storedNote(other)).isEqualByComparingTo("12");
+    }
+
+    @Test
     void gradingDuringACancellationIsAConflict() {
         transaction().executeWithoutResult(status -> {
             enrollmentService.cancel(enrollment, user(admin, Role.ADMIN));
@@ -363,16 +373,9 @@ class NoteIntegrationTest {
             return;
         }
         assertConflict(gradingFailure);
-        if (cancellationFailure == null) {
-            assertEnrollment(StatutInscription.ANNULEE, null);
-            return;
-        }
-        // Grading writes the formation then the enrollment, cancelling a formation does the opposite: MongoDB may
-        // reject both, and then nothing has changed
-        if (!(cancellationFailure instanceof BusinessException)) {
-            assertWriteConflict(cancellationFailure);
-        }
-        assertEnrollment(StatutInscription.CONFIRMEE, null);
+        // One of the two requests always succeeds
+        assertThat(cancellationFailure).isNull();
+        assertEnrollment(StatutInscription.ANNULEE, null);
     }
 
     private InscriptionResponse gradeAsTeacher() {

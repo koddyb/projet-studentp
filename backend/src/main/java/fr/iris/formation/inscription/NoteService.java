@@ -37,17 +37,16 @@ public class NoteService {
 
     /**
      * Grades a confirmed enrollment, or corrects its grade (RG-22, RG-27). Cancelling the enrollment or the formation
-     * writes the same formation document: whichever commits second fails with a conflict, so a cancelled enrollment
-     * can never receive a grade.
+     * writes the same enrollment document: MongoDB then rejects one of the two transactions, so a cancelled enrollment
+     * can never receive a grade. The formation is not locked: two students of the same formation can be graded at the
+     * same time.
      */
     public InscriptionResponse grade(ObjectId id, BigDecimal note, CurrentUser user) {
         return inscriptions.write(() -> {
             Inscription inscription = inscriptions.findInscription(id);
-            // Checked before locking: a request that is not allowed must not write anything
             if (user.role() != Role.ADMIN && !isResponsible(user, inscription.formationId())) {
                 throw new AccessDeniedException("Accès interdit");
             }
-            inscriptions.lockFormation(inscription.formationId());
             if (inscription.statut() != StatutInscription.CONFIRMEE) {
                 throw inscriptions.conflict("Seule une inscription confirmée peut être notée.");
             }

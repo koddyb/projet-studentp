@@ -192,7 +192,7 @@ public class InscriptionService {
         });
     }
 
-    Formation lockFormation(ObjectId id) {
+    private Formation lockFormation(ObjectId id) {
         Formation formation = mongo.findAndModify(Query.query(Criteria.where("_id").is(id)),
                 new Update().inc("_inscriptionRevision", 1),
                 FindAndModifyOptions.options().returnNew(true), Formation.class);
