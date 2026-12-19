@@ -56,7 +56,10 @@ mot de passe, détail interne ou trace d'exception n'est renvoyé.
 | `401` | `UNAUTHENTICATED` | Session absente, expirée ou invalide ; identifiants de connexion incorrects ou compte inactif. |
 | `403` | `FORBIDDEN` | Rôle ou accès à la ressource interdit, ou protection CSRF invalide. |
 | `404` | `NOT_FOUND` | Ressource demandée inexistante. |
+| `405` | `METHOD_NOT_ALLOWED` | Méthode HTTP non prévue pour cette route. |
+| `406` | `NOT_ACCEPTABLE` | Format de réponse demandé non disponible. |
 | `409` | `CONFLICT` | Conflit d'unicité ou opération contraire à une règle de gestion. |
+| `415` | `UNSUPPORTED_MEDIA_TYPE` | Type de contenu de la requête non accepté. |
 | `500` | `INTERNAL_ERROR` | Erreur inattendue, sans détails techniques dans la réponse. |
 
 Une opération simultanée peut aboutir à `409` même si une vérification préalable
