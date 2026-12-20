@@ -16,9 +16,9 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] Sections conformes à la section 19 du cahier
-- [ ] Requêtes réelles citées
-- [ ] Chiffres explain repris de T-023
+- [x] Sections conformes à la section 19 du cahier
+- [x] Requêtes réelles citées
+- [x] Chiffres explain repris de T-023
 
 ## Fichiers concernés
 
