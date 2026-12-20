@@ -37,3 +37,59 @@ export interface LoginRequest {
   email: string;
   motDePasse: string;
 }
+
+export interface Totaux {
+  etudiants: number;
+  formateurs: number;
+  formations: number;
+  inscriptions: number;
+}
+
+export interface InscriptionsParFormation {
+  formationId: string;
+  titre: string;
+  nombre: number;
+}
+
+export interface FormationsParCategorie {
+  categorie: string;
+  nombre: number;
+}
+
+export interface PrixMoyen {
+  prixMoyen: number | null;
+}
+
+export interface MoyenneGenerale {
+  moyenne: number | null;
+}
+
+export interface TopEtudiant {
+  etudiantId: string;
+  nom: string;
+  prenom: string;
+  moyenne: number;
+  nombreNotes: number;
+}
+
+export interface StatistiquesFormation {
+  formationId: string;
+  titre: string;
+  inscriptionsConfirmees: number;
+  moyenne: number | null;
+}
+
+export interface InscriptionResponse {
+  id: string;
+  etudiantId: string;
+  formationId: string;
+  dateInscription: string;
+  statut: "EN_ATTENTE" | "CONFIRMEE" | "ANNULEE";
+  note: number | null;
+}
+
+export interface NotesEtudiant {
+  etudiantId: string;
+  notes: InscriptionResponse[];
+  moyenne: number | null;
+}
