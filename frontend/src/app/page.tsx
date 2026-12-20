@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -49,6 +50,9 @@ export default function Home() {
           Se déconnecter
         </Button>
       </header>
+      <Link href="/dashboard" className="text-primary underline">
+        Ouvrir le tableau de bord
+      </Link>
       {error && <Alert variant="error">{error}</Alert>}
       <section className="rounded-lg border border-border bg-surface p-6">
         <h2 className="text-lg font-medium">Votre espace</h2>
