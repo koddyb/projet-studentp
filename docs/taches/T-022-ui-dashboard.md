@@ -16,11 +16,11 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] Compteurs et top 5 affichés
-- [ ] Au moins 3 graphiques
-- [ ] Contenu selon le rôle
-- [ ] États chargement et erreur
-- [ ] Types TS des DTO de ces pages ajoutés à `frontend/src/lib/types.ts`, conformes au contrat (T-005)
+- [x] Compteurs et top 5 affichés
+- [x] Au moins 3 graphiques
+- [x] Contenu selon le rôle
+- [x] États chargement et erreur
+- [x] Types TS des DTO de ces pages ajoutés à `frontend/src/lib/types.ts`, conformes au contrat (T-005)
 
 ## Fichiers concernés
 
