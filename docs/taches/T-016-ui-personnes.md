@@ -16,11 +16,11 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] Listes avec recherche et filtre niveau
-- [ ] Formulaires
-- [ ] Doublon d'email : message clair
-- [ ] Pages réservées aux rôles autorisés
-- [ ] Types TS des DTO de ces pages ajoutés à `frontend/src/lib/types.ts`, conformes au contrat (T-005)
+- [x] Listes avec recherche et filtre niveau
+- [x] Formulaires
+- [x] Doublon d'email : message clair
+- [x] Pages réservées aux rôles autorisés
+- [x] Types TS des DTO de ces pages ajoutés à `frontend/src/lib/types.ts`, conformes au contrat (T-005)
 
 ## Fichiers concernés
 
