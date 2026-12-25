@@ -150,7 +150,10 @@ FormateurUpdate = { nom: string, prenom: string, email: string, specialite: stri
 `PUT` remplace tous les champs du DTO indiqué. Pour modifier le statut,
 utiliser exclusivement la route dédiée ; une désactivation conserve les
 inscriptions et notes et applique RG-28. La suppression physique des profils
-et comptes est contrôlée par RG-20 et RG-21.
+et comptes est contrôlée par RG-20 et RG-21 : `409` seulement s'il existe une
+inscription en attente, confirmée ou notée ; sinon les inscriptions annulées
+sans note sont purgées avec la ressource. Un formateur auquel une formation est
+rattachée ne peut pas être supprimé.
 
 | Méthode et chemin | Rôle | Corps → réponse | Succès | Erreurs particulières |
 | --- | --- | --- | --- | --- |

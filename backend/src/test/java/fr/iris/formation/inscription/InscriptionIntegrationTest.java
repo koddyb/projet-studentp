@@ -210,18 +210,43 @@ class InscriptionIntegrationTest {
     }
 
     @Test
-    void deletingFormationRequiresNoEnrollments() {
+    void deletingFormationRequiresNoActiveOrGradedEnrollments() {
         ObjectId empty = formation(teacher, 1, StatutFormation.OUVERTE, Instant.now().plusSeconds(86400));
         formationService.delete(empty);
         assertThat(formations.findById(empty)).isEmpty();
         assertThatThrownBy(() -> formationService.delete(empty))
                 .isInstanceOf(BusinessException.class)
                 .extracting(error -> ((BusinessException) error).getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
-        inscription(student, formation, StatutInscription.ANNULEE, null);
+        ObjectId cancelled = inscription(student, formation, StatutInscription.ANNULEE, null);
+        formationService.delete(formation);
+        assertThat(formations.findById(formation)).isEmpty();
+        assertThat(inscriptions.findById(cancelled)).isEmpty();
+    }
+
+    @Test
+    void pendingEnrollmentBlocksFormationDeletion() {
+        assertFormationDeletionRefused(StatutInscription.EN_ATTENTE, null);
+    }
+
+    @Test
+    void confirmedEnrollmentBlocksFormationDeletion() {
+        assertFormationDeletionRefused(StatutInscription.CONFIRMEE, null);
+    }
+
+    @Test
+    void gradedEnrollmentBlocksFormationDeletion() {
+        assertFormationDeletionRefused(StatutInscription.ANNULEE, BigDecimal.TEN);
+    }
+
+    private void assertFormationDeletionRefused(StatutInscription statut, BigDecimal note) {
+        ObjectId blocking = inscription(student, formation, statut, note);
+        ObjectId cancelled = inscription(otherStudent, formation, StatutInscription.ANNULEE, null);
         assertThatThrownBy(() -> formationService.delete(formation))
                 .isInstanceOf(BusinessException.class)
                 .extracting(error -> ((BusinessException) error).getStatus()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(formations.findById(formation)).isPresent();
+        assertThat(inscriptions.findById(blocking)).isPresent();
+        assertThat(inscriptions.findById(cancelled)).isPresent();
     }
 
     @RepeatedTest(5)

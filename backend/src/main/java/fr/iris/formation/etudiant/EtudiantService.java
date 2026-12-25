@@ -11,6 +11,7 @@ import fr.iris.formation.domain.Etudiant;
 import fr.iris.formation.domain.Niveau;
 import fr.iris.formation.domain.Role;
 import fr.iris.formation.domain.StatutCompte;
+import fr.iris.formation.domain.StatutInscription;
 import fr.iris.formation.domain.Utilisateur;
 import fr.iris.formation.formation.PageResponse;
 import fr.iris.formation.repository.EtudiantRepository;
@@ -124,9 +125,15 @@ public class EtudiantService {
     public void delete(ObjectId id) {
         findStudent(id);
         findAccount(id);
-        if (mongo.exists(Query.query(Criteria.where("etudiantId").is(id)), "inscriptions")) {
+        // RG-20: pending, confirmed or graded inscriptions block the deletion.
+        if (mongo.exists(Query.query(Criteria.where("etudiantId").is(id).orOperator(
+                Criteria.where("statut").ne(StatutInscription.ANNULEE),
+                Criteria.where("note").ne(null))), "inscriptions")) {
             throw new BusinessException(HttpStatus.CONFLICT, "CONFLICT", "L'étudiant possède des inscriptions.");
         }
+        // RG-21: the remaining cancelled and ungraded inscriptions are purged.
+        mongo.remove(Query.query(Criteria.where("etudiantId").is(id)
+                .and("statut").is(StatutInscription.ANNULEE).and("note").is(null)), "inscriptions");
         etudiants.deleteById(id);
         utilisateurs.deleteById(id);
     }

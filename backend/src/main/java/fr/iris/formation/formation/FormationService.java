@@ -168,11 +168,17 @@ public class FormationService {
         if (existing == null) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Formation inexistante.");
         }
-        long dependencies = mongo.count(new Query(Criteria.where("formationId").is(id)), "inscriptions");
+        // RG-20: pending, confirmed or graded inscriptions block the deletion.
+        long dependencies = mongo.count(new Query(Criteria.where("formationId").is(id).orOperator(
+                Criteria.where("statut").ne(StatutInscription.ANNULEE),
+                Criteria.where("note").ne(null))), "inscriptions");
         if (dependencies > 0) {
             throw new BusinessException(HttpStatus.CONFLICT, "CONFLICT",
                     "La formation possède des inscriptions.");
         }
+        // RG-21: the remaining cancelled and ungraded inscriptions are purged.
+        mongo.remove(new Query(Criteria.where("formationId").is(id)
+                .and("statut").is(StatutInscription.ANNULEE).and("note").is(null)), "inscriptions");
         formations.deleteById(id);
     }
 
