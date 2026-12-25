@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Alert } from "@/components/ui/Alert";
@@ -55,7 +56,12 @@ export default function LoginPage() {
             {formError ?? error}
           </Alert>
         )}
-        <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+        {/* method="post": before hydration, never put the password in the URL. */}
+        <form
+          className="flex flex-col gap-5"
+          method="post"
+          onSubmit={handleSubmit}
+        >
           <Input
             label="Adresse e-mail"
             name="email"
@@ -78,6 +84,12 @@ export default function LoginPage() {
             Se connecter
           </Button>
         </form>
+        <p className="mt-5 text-center text-sm text-muted-foreground">
+          Étudiant sans compte ?{" "}
+          <Link className="text-primary underline" href="/register">
+            Créer un compte
+          </Link>
+        </p>
       </section>
     </main>
   );

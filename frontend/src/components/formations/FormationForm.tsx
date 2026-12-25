@@ -131,8 +131,23 @@ export function FormationForm({ formationId }: FormationFormProps) {
             ? api.get<Formation>(`/formations/${formationId}`)
             : Promise.resolve(null),
         ]);
+        const options = [...instructorPage.content];
+        // Keep the current instructor selectable even when it is not ACTIF:
+        // the API accepts an unchanged assignment.
+        if (formation && !options.some(({ id }) => id === formation.formateurId)) {
+          options.push(
+            await api
+              .get<InstructorOption>(`/formateurs/${formation.formateurId}`)
+              .catch(() => ({
+                id: formation.formateurId,
+                prenom: "Formateur",
+                nom: "actuel (indisponible)",
+                statut: "",
+              })),
+          );
+        }
         if (!active) return;
-        setInstructors(instructorPage.content);
+        setInstructors(options);
         if (formation) setValues(toValues(formation));
       } catch (error) {
         if (active) {
@@ -341,6 +356,7 @@ export function FormationForm({ formationId }: FormationFormProps) {
             {instructors.map((instructor) => (
               <option key={instructor.id} value={instructor.id}>
                 {instructor.prenom} {instructor.nom}
+                {instructor.statut === "INACTIF" ? " (inactif)" : ""}
               </option>
             ))}
           </select>

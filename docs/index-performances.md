@@ -18,6 +18,33 @@ Les chiffres ci-dessous ont ete obtenus avec MongoDB 7 dans Docker Compose.
 Les temps d'execution peuvent varier entre deux executions ; les nombres de
 documents et de clefs parcourus sont deterministes pour le jeu de donnees.
 
+Pour le relancer, depuis la racine du depot, stack demarree et donnees chargees
+(`make seed`) :
+
+```bash
+set -a; . ./.env; set +a
+docker compose exec -T mongo mongosh --quiet -u "$MONGO_ROOT_USER" -p "$MONGO_ROOT_PASSWORD" --authenticationDatabase admin "$MONGO_DB" < db/queries/explain.js
+```
+
+## Requetes mesurees
+
+```js
+// 1. Formations d'une categorie (index categorie_1)
+db.formations.find({ categorie: "Data" })
+
+// 2. Inscriptions d'une formation (index formationId_1)
+db.inscriptions.find({ formationId: ObjectId("000000000000000000000201") })
+
+// 3. Inscription d'un etudiant a une formation (index etudiantId_1_formationId_1)
+db.inscriptions.find({
+  etudiantId: ObjectId("000000000000000000000001"),
+  formationId: ObjectId("000000000000000000000201"),
+})
+```
+
+Le script execute chaque requete deux fois avec `hint` : `{ $natural: 1 }`
+(COLLSCAN), puis l'index indique (IXSCAN).
+
 ## Jeux de donnees
 
 Apres un seul appel ou plusieurs appels rejouables de `make seed` :
@@ -32,17 +59,17 @@ Apres un seul appel ou plusieurs appels rejouables de `make seed` :
 
 ## Resultats
 
-Les resultats executables sont affiches par `explain.js`. Remplacer les lignes
-ci-dessous uniquement par les valeurs observees dans MongoDB.
+Les valeurs sont celles affichees par `explain.js`. Les durees
+(`executionTimeMillis`) ne sont pas relevees ici : elles sont a mesurer.
 
-| Requete | Mode | Clefs parcourues | Documents parcourus | Documents retournes |
-| --- | --- | ---: | ---: | ---: |
-| `formations { categorie: "Data" }` | COLLSCAN | 0 | 30 | 8 |
-| `formations { categorie: "Data" }` | IXSCAN `categorie_1` | 8 | 8 | 8 |
-| `inscriptions { formationId: ... }` | COLLSCAN | 0 | 200 | 7 |
-| `inscriptions { formationId: ... }` | IXSCAN `formationId_1` | 7 | 7 | 7 |
-| `inscriptions { etudiantId: ..., formationId: ... }` | COLLSCAN | 0 | 200 | 1 |
-| `inscriptions { etudiantId: ..., formationId: ... }` | IXSCAN compose `{ etudiantId: 1, formationId: 1 }` | 1 | 1 | 1 |
+| Requete | Mode | Clefs parcourues | Documents parcourus | Documents retournes | Duree (ms) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `formations { categorie: "Data" }` | COLLSCAN | 0 | 30 | 8 | à mesurer |
+| `formations { categorie: "Data" }` | IXSCAN `categorie_1` | 8 | 8 | 8 | à mesurer |
+| `inscriptions { formationId: ... }` | COLLSCAN | 0 | 200 | 7 | à mesurer |
+| `inscriptions { formationId: ... }` | IXSCAN `formationId_1` | 7 | 7 | 7 | à mesurer |
+| `inscriptions { etudiantId: ..., formationId: ... }` | COLLSCAN | 0 | 200 | 1 | à mesurer |
+| `inscriptions { etudiantId: ..., formationId: ... }` | IXSCAN compose `{ etudiantId: 1, formationId: 1 }` | 1 | 1 | 1 | à mesurer |
 
 ## Analyse
 
