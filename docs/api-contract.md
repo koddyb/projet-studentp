@@ -155,7 +155,7 @@ et comptes est contrôlée par RG-20 et RG-21.
 | Méthode et chemin | Rôle | Corps → réponse | Succès | Erreurs particulières |
 | --- | --- | --- | --- | --- |
 | `GET /utilisateurs` | A | — → `Page<Compte>` | `200` | — |
-| `PATCH /utilisateurs/{id}/statut` | A | `StatutCompteUpdate` → `Compte` | `200` | `404` compte absent |
+| `PATCH /utilisateurs/{id}/statut` | A | `StatutCompteUpdate` → `Compte` | `200` | `404` compte absent ; `409` désactivation de son propre compte |
 | `GET /etudiants` | A | — → `Page<Etudiant>` | `200` | — |
 | `POST /etudiants` | A | `EtudiantCreate` → `Etudiant` | `201` | `409` email déjà utilisé |
 | `GET /etudiants/{id}` | A ; E pour lui-même | — → `Etudiant` | `200` | `404` étudiant absent |
