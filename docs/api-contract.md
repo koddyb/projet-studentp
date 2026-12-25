@@ -55,7 +55,9 @@ mot de passe, détail interne ou trace d'exception n'est renvoyé.
 | `400` | `VALIDATION_ERROR` | Corps, paramètre ou identifiant invalide. |
 | `401` | `UNAUTHENTICATED` | Session absente, expirée ou invalide ; identifiants de connexion incorrects ou compte inactif. |
 | `403` | `FORBIDDEN` | Rôle ou accès à la ressource interdit, ou protection CSRF invalide. |
-| `404` | `NOT_FOUND` | Ressource demandée inexistante. |
+| `404` | `NOT_FOUND` | Ressource ou route inexistante (avec une session ; sans session, `401`). |
+| `405` | `METHOD_NOT_ALLOWED` | Méthode HTTP non prise en charge par la route. |
+| `415` | `UNSUPPORTED_MEDIA_TYPE` | Type de contenu de la requête non pris en charge. |
 | `409` | `CONFLICT` | Conflit d'unicité ou opération contraire à une règle de gestion. |
 | `500` | `INTERNAL_ERROR` | Erreur inattendue, sans détails techniques dans la réponse. |
 
@@ -65,7 +67,8 @@ a réussi. Les erreurs `401` et `403` utilisent également ce format.
 ## Session, CSRF et CORS
 
 La connexion utilise un JWT dans un cookie `httpOnly`, `SameSite` et `Secure`
-en HTTPS. Le navigateur envoie les cookies avec `credentials: include`. Aucun
+en HTTPS, y compris derrière un proxy TLS qui envoie `X-Forwarded-Proto: https`.
+Le navigateur envoie les cookies avec `credentials: include`. Aucun
 JWT ni hachage de mot de passe n'est renvoyé dans un DTO. La session est
 refusée si son compte est devenu inactif.
 
@@ -148,12 +151,15 @@ FormateurUpdate = { nom: string, prenom: string, email: string, specialite: stri
 `PUT` remplace tous les champs du DTO indiqué. Pour modifier le statut,
 utiliser exclusivement la route dédiée ; une désactivation conserve les
 inscriptions et notes et applique RG-28. La suppression physique des profils
-et comptes est contrôlée par RG-20 et RG-21.
+et comptes est contrôlée par RG-20 et RG-21 : `409` seulement s'il existe une
+inscription en attente, confirmée ou notée ; sinon les inscriptions annulées
+sans note sont purgées avec la ressource. Un formateur auquel une formation est
+rattachée ne peut pas être supprimé.
 
 | Méthode et chemin | Rôle | Corps → réponse | Succès | Erreurs particulières |
 | --- | --- | --- | --- | --- |
 | `GET /utilisateurs` | A | — → `Page<Compte>` | `200` | — |
-| `PATCH /utilisateurs/{id}/statut` | A | `StatutCompteUpdate` → `Compte` | `200` | `404` compte absent |
+| `PATCH /utilisateurs/{id}/statut` | A | `StatutCompteUpdate` → `Compte` | `200` | `404` compte absent ; `409` désactivation de son propre compte |
 | `GET /etudiants` | A | — → `Page<Etudiant>` | `200` | — |
 | `POST /etudiants` | A | `EtudiantCreate` → `Etudiant` | `201` | `409` email déjà utilisé |
 | `GET /etudiants/{id}` | A ; E pour lui-même | — → `Etudiant` | `200` | `404` étudiant absent |
@@ -193,11 +199,16 @@ Une nouvelle affectation exige un formateur actif. Une capacité ne peut pas
 être réduite sous le nombre d'inscriptions en attente ou confirmées. La mise à
 jour du statut applique RG-30 et RG-32 ; la suppression applique RG-20 et RG-21.
 
+Un étudiant ne voit que les formations `OUVERTE` : la liste est filtrée (un
+filtre `statut` différent donne une liste vide). Le détail d'une autre
+formation reste lisible s'il y a une inscription en attente, confirmée ou notée ;
+sinon (aucune inscription ou inscription annulée sans note), il répond `404`. `ADMIN` et `FORMATEUR` voient tous les statuts.
+
 | Méthode et chemin | Rôle | Corps → réponse | Succès | Erreurs particulières |
 | --- | --- | --- | --- | --- |
 | `GET /formations` | A, F, E | — → `Page<Formation>` | `200` | — |
 | `POST /formations` | A | `FormationWrite` → `Formation` | `201` | `404` formateur absent ; `409` formateur inactif |
-| `GET /formations/{id}` | A, F, E | — → `Formation` | `200` | `404` formation absente |
+| `GET /formations/{id}` | A, F, E | — → `Formation` | `200` | `404` formation absente, ou non `OUVERTE` pour un étudiant qui n'y est pas inscrit |
 | `PUT /formations/{id}` | A | `FormationWrite` → `Formation` | `200` | `404` formation ou formateur absent ; `409` capacité ou affectation impossible |
 | `DELETE /formations/{id}` | A | — → — | `204` | `404` absent ; `409` dépendances empêchant la suppression |
 
