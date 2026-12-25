@@ -16,8 +16,10 @@ import fr.iris.formation.domain.Utilisateur;
 import fr.iris.formation.repository.FormationRepository;
 import fr.iris.formation.repository.FormateurRepository;
 import fr.iris.formation.repository.UtilisateurRepository;
+import fr.iris.formation.security.CurrentUser;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.query.Query;
@@ -29,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -185,6 +188,44 @@ class FormationServiceTest {
         assertThat(response.totalElements()).isEqualTo(1);
         assertThat(response.content()).hasSize(1);
         assertThat(response.content().getFirst().titre()).isEqualTo("Mongo.*DB");
+    }
+
+    @Test
+    void studentsReadANonOpenFormationOnlyWhenEnrolled() {
+        ObjectId id = new ObjectId();
+        when(formations.findById(id)).thenReturn(Optional.of(new Formation(id, "MongoDB", "Description",
+                "Informatique", Niveau.M1, BigDecimal.TEN, 12, 20, formateurId,
+                start, end, StatutFormation.BROUILLON)));
+
+        CurrentUser student = viewer(Role.ETUDIANT);
+
+        assertThatThrownBy(() -> service.getVisibleTo(student, id))
+                .isInstanceOf(BusinessException.class)
+                .extracting(error -> ((BusinessException) error).getStatus())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(service.getVisibleTo(viewer(Role.ADMIN), id).statut()).isEqualTo(StatutFormation.BROUILLON);
+        assertThat(service.getVisibleTo(viewer(Role.FORMATEUR), id).statut()).isEqualTo(StatutFormation.BROUILLON);
+        when(mongo.exists(any(Query.class), eq("inscriptions"))).thenReturn(true);
+        assertThat(service.getVisibleTo(student, id).statut()).isEqualTo(StatutFormation.BROUILLON);
+    }
+
+    @Test
+    void studentListIsRestrictedToOpenFormations() {
+        ArgumentCaptor<Query> query = ArgumentCaptor.forClass(Query.class);
+
+        service.listVisibleTo(Role.ETUDIANT, null, null, null, null, null, 0, 20, null);
+        PageResponse<FormationResponse> drafts = service.listVisibleTo(
+                Role.ETUDIANT, null, null, null, StatutFormation.BROUILLON, null, 0, 20, null);
+
+        verify(mongo, times(2)).find(query.capture(), eq(Formation.class));
+        assertThat(query.getAllValues()).allSatisfy(item ->
+                assertThat(item.getQueryObject().get("statut")).isEqualTo(StatutFormation.OUVERTE));
+        assertThat(drafts.content()).isEmpty();
+        assertThat(drafts.totalElements()).isZero();
+    }
+
+    private CurrentUser viewer(Role role) {
+        return new CurrentUser(new ObjectId(), "viewer@example.test", role);
     }
 
     private FormationRequest request(int capacity) {

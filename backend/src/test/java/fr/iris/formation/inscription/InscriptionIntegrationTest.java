@@ -196,6 +196,33 @@ class InscriptionIntegrationTest {
     }
 
     @Test
+    void studentReadsANonOpenFormationOnlyWithALiveInscription() throws Exception {
+        ObjectId finished = formation(teacher, 3, StatutFormation.TERMINEE, Instant.now().minusSeconds(86400));
+        String path = "/formations/" + finished;
+        mvc.perform(get(path).cookie(cookie(student))).andExpect(status().isNotFound());
+        inscription(student, finished, StatutInscription.CONFIRMEE, null);
+        inscription(otherStudent, finished, StatutInscription.ANNULEE, null);
+        mvc.perform(get(path).cookie(cookie(student))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(finished.toHexString()));
+        mvc.perform(get(path).cookie(cookie(otherStudent))).andExpect(status().isNotFound());
+        mvc.perform(get("/formations").cookie(cookie(student)).param("statut", "TERMINEE"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void studentListsOnlyOpenFormations() throws Exception {
+        ObjectId draft = formation(otherTeacher, 1, StatutFormation.BROUILLON, Instant.now().plusSeconds(86400));
+        ObjectId open = formation(otherTeacher, 1, StatutFormation.OUVERTE, Instant.now().plusSeconds(86400));
+        mvc.perform(get("/formations").cookie(cookie(student)).param("formateurId", otherTeacher.toHexString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(open.toHexString()));
+        mvc.perform(get("/formations").cookie(cookie(admin)).param("formateurId", otherTeacher.toHexString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(2));
+        mvc.perform(get("/formations/" + draft).cookie(cookie(student))).andExpect(status().isNotFound());
+        mvc.perform(get("/formations/" + open).cookie(cookie(student))).andExpect(status().isOk());
+    }
+
+    @Test
     void cancellationHonorsStartDateAndGrades() throws Exception {
         ObjectId started = formation(teacher, 2, StatutFormation.OUVERTE, Instant.now().minusSeconds(60));
         ObjectId enrollment = inscription(student, started, StatutInscription.CONFIRMEE, null);

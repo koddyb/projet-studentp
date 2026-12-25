@@ -199,10 +199,15 @@ Une nouvelle affectation exige un formateur actif. Une capacité ne peut pas
 jour du statut applique RG-30 et RG-32 ; la suppression applique RG-20 et RG-21.
 
 | Méthode et chemin | Rôle | Corps → réponse | Succès | Erreurs particulières |
+Un étudiant ne voit que les formations `OUVERTE` : la liste est filtrée (un
+filtre `statut` différent donne une liste vide). Le détail d'une autre
+formation reste lisible s'il y a une inscription en attente, confirmée ou notée ;
+sinon (aucune inscription ou inscription annulée sans note), il répond `404`. `ADMIN` et `FORMATEUR` voient tous les statuts.
+
 | --- | --- | --- | --- | --- |
 | `GET /formations` | A, F, E | — → `Page<Formation>` | `200` | — |
 | `POST /formations` | A | `FormationWrite` → `Formation` | `201` | `404` formateur absent ; `409` formateur inactif |
-| `GET /formations/{id}` | A, F, E | — → `Formation` | `200` | `404` formation absente |
+| `GET /formations/{id}` | A, F, E | — → `Formation` | `200` | `404` formation absente, ou non `OUVERTE` pour un étudiant qui n'y est pas inscrit |
 | `PUT /formations/{id}` | A | `FormationWrite` → `Formation` | `200` | `404` formation ou formateur absent ; `409` capacité ou affectation impossible |
 | `DELETE /formations/{id}` | A | — → — | `204` | `404` absent ; `409` dépendances empêchant la suppression |
 

@@ -8,12 +8,14 @@ import fr.iris.formation.common.BusinessException;
 import fr.iris.formation.domain.Formation;
 import fr.iris.formation.domain.Inscription;
 import fr.iris.formation.domain.Niveau;
+import fr.iris.formation.domain.Role;
 import fr.iris.formation.domain.StatutCompte;
 import fr.iris.formation.domain.StatutFormation;
 import fr.iris.formation.domain.StatutInscription;
 import fr.iris.formation.repository.FormationRepository;
 import fr.iris.formation.repository.FormateurRepository;
 import fr.iris.formation.repository.UtilisateurRepository;
+import fr.iris.formation.security.CurrentUser;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -54,6 +56,41 @@ public class FormationService {
     public PageResponse<FormationResponse> list(String q, String categorie, Niveau niveau,
             StatutFormation statut, String formateurId, int page, int size, String sort) {
         return listForFormateur(null, q, categorie, niveau, statut, formateurId, page, size, sort);
+    }
+
+    /** Students only list open formations; administrators and trainers see all of them. */
+    public PageResponse<FormationResponse> listVisibleTo(Role viewer, String q, String categorie, Niveau niveau,
+            StatutFormation statut, String formateurId, int page, int size, String sort) {
+        if (seesAllStatuses(viewer)) {
+            return list(q, categorie, niveau, statut, formateurId, page, size, sort);
+        }
+        PageResponse<FormationResponse> open = list(q, categorie, niveau, StatutFormation.OUVERTE, formateurId,
+                page, size, sort);
+        if (statut == null || statut == StatutFormation.OUVERTE) {
+            return open;
+        }
+        return PageResponse.from(new PageImpl<>(List.of(), PageRequest.of(page, size), 0));
+    }
+
+    /** A student also reads the detail of a formation they are enrolled in, whatever its status. */
+    public FormationResponse getVisibleTo(CurrentUser viewer, ObjectId id) {
+        FormationResponse formation = get(id);
+        if (!seesAllStatuses(viewer.role()) && formation.statut() != StatutFormation.OUVERTE
+                && !isEnrolled(viewer.id(), id)) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Formation inexistante.");
+        }
+        return formation;
+    }
+
+    private boolean isEnrolled(ObjectId etudiantId, ObjectId formationId) {
+        return mongo.exists(Query.query(Criteria.where("etudiantId").is(etudiantId)
+                .and("formationId").is(formationId)
+                .orOperator(Criteria.where("statut").in(StatutInscription.EN_ATTENTE, StatutInscription.CONFIRMEE),
+                        Criteria.where("note").ne(null))), "inscriptions");
+    }
+
+    private boolean seesAllStatuses(Role viewer) {
+        return viewer == Role.ADMIN || viewer == Role.FORMATEUR;
     }
 
     public PageResponse<FormationResponse> listForFormateur(ObjectId scope, String q, String categorie, Niveau niveau,
