@@ -1,12 +1,13 @@
 # Modèle de données MongoDB
 
-Ce document décrit le modèle cible pour les cinq collections de la base `formation`.
-Les collections et les index indiqués comme existants sont créés par
-[`db/init/01-init.js`](../db/init/01-init.js) sur un volume vide ; les champs,
-relations et validations décrits ici restent à implémenter. Le contrat d'API
-(T-005), les documents Java (T-008) et le jeu de données (T-009) doivent reprendre
-ces noms de champs. Les DTO peuvent exposer les identifiants sous forme de chaînes ;
-ils ne doivent jamais exposer le hachage du mot de passe.
+Ce document décrit le modèle des cinq collections de la base `formation`.
+Les collections, l'utilisateur applicatif et les index sont créés par
+[`db/init/01-init.js`](../db/init/01-init.js) sur un volume vide. Les documents
+Java sont définis dans
+[`domain`](../backend/src/main/java/fr/iris/formation/domain) ; les relations et
+les règles de gestion sont contrôlées par les services de l'API. Les DTO
+exposent les identifiants sous forme de chaînes et jamais le hachage du mot de
+passe.
 
 ## Conventions
 
@@ -136,7 +137,8 @@ les règles RG-30 à RG-32.
 Index existants : `_id` unique, `formationId` et index composé unique
 `{ etudiantId: 1, formationId: 1 }`. L'index composé couvre aussi les recherches
 par `etudiantId` seul. Une réinscription après annulation réactive le même
-document plutôt que d'en créer un autre.
+document plutôt que d'en créer un autre ; elle est refusée si ce document porte
+déjà une note.
 
 Les inscriptions `EN_ATTENTE` et `CONFIRMEE` occupent une place ; une annulation
 libère cette place. Le contrôle de capacité doit rester correct pour des demandes
@@ -156,9 +158,10 @@ respecter RG-18 à RG-21 et RG-30 à RG-32.
 
 ## Correspondance avec l'API
 
-Le contrat T-005 définira les endpoints et DTO. Les champs métier communs aux
-DTO et aux documents utilisent les noms ci-dessus, notamment `formateurId`,
-`etudiantId`, `formationId`, `dureeHeures` et `capaciteMax`. Les DTO ne sont
-pas des documents MongoDB : ils peuvent inclure des données calculées ou issues
-de plusieurs collections, par exemple `statut` et `dateCreation` sur une fiche
-étudiant. `motDePasseHash` reste strictement interne.
+Les endpoints et les DTO sont définis par le
+[contrat d'API](api-contract.md). Les champs métier communs aux DTO et aux
+documents portent les noms ci-dessus, notamment `formateurId`, `etudiantId`,
+`formationId`, `dureeHeures` et `capaciteMax`. Les DTO ne sont pas des documents
+MongoDB : ils peuvent inclure des données issues de plusieurs collections, par
+exemple `statut` et `dateCreation` sur une fiche étudiant. `motDePasseHash` reste
+strictement interne.
