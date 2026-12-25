@@ -1,11 +1,14 @@
 package fr.iris.formation.common;
 
+import com.mongodb.MongoException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.transaction.TransactionSystemException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
@@ -13,7 +16,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -71,8 +79,61 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.fieldErrors", hasSize(0)));
     }
 
+    @Test
+    void unexpectedErrorReturnsNoTechnicalDetail() throws Exception {
+        mvc.perform(post("/test/failure"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.message").value("Une erreur inattendue est survenue."))
+                .andExpect(content().string(not(containsString("secret-detail"))));
+    }
+
+    @Test
+    void unsupportedMethodReturnsStandardError() throws Exception {
+        mvc.perform(delete("/test/conflict"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", "POST"))
+                .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
+                .andExpect(jsonPath("$.path").value("/test/conflict"));
+    }
+
+    @Test
+    void unsupportedMediaTypeReturnsStandardError() throws Exception {
+        mvc.perform(post("/test/validation").contentType(MediaType.TEXT_PLAIN).content("nom"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+    }
+
+    @Test
+    void writeConflictReturnsConflict() throws Exception {
+        mvc.perform(post("/test/write-conflict"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
+    }
+
+    @Test
+    void securityExceptionsAreNotTurnedIntoInternalErrors() {
+        assertThatThrownBy(() -> mvc.perform(post("/test/denied")))
+                .hasRootCauseInstanceOf(AccessDeniedException.class);
+    }
+
     @RestController
     static class TestController {
+
+        @PostMapping("/test/failure")
+        void failure() {
+            throw new IllegalStateException("secret-detail");
+        }
+
+        @PostMapping("/test/write-conflict")
+        void writeConflict() {
+            throw new TransactionSystemException("Commit failed", new MongoException(112, "WriteConflict"));
+        }
+
+        @PostMapping("/test/denied")
+        void denied() {
+            throw new AccessDeniedException("denied");
+        }
 
         @PostMapping("/test/conflict")
         void conflict() {
