@@ -2,10 +2,12 @@ package fr.iris.formation.formation;
 
 import fr.iris.formation.domain.Niveau;
 import fr.iris.formation.domain.StatutFormation;
+import fr.iris.formation.security.CurrentUser;
 import jakarta.validation.Valid;
 import org.bson.types.ObjectId;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,6 +31,7 @@ public class FormationController {
 
     @GetMapping
     public PageResponse<FormationResponse> list(
+            @AuthenticationPrincipal CurrentUser user,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String categorie,
             @RequestParam(required = false) Niveau niveau,
@@ -37,7 +40,7 @@ public class FormationController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String sort) {
-        return service.list(q, categorie, niveau, statut, formateurId, page, size, sort);
+        return service.listVisibleTo(user.role(), q, categorie, niveau, statut, formateurId, page, size, sort);
     }
 
     @PostMapping
@@ -48,8 +51,8 @@ public class FormationController {
     }
 
     @GetMapping("/{id}")
-    public FormationResponse get(@PathVariable String id) {
-        return service.get(parseId(id));
+    public FormationResponse get(@PathVariable String id, @AuthenticationPrincipal CurrentUser user) {
+        return service.getVisibleTo(user, parseId(id));
     }
 
     @PutMapping("/{id}")
