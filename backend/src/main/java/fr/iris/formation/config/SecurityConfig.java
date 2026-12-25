@@ -13,12 +13,21 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.session.DisableEncodeUrlFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 import fr.iris.formation.security.JwtCookieFilter;
 import fr.iris.formation.security.JwtTokens;
 import fr.iris.formation.security.SecurityErrorHandler;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+
 import fr.iris.formation.repository.UtilisateurRepository;
 
 @Configuration
@@ -67,7 +76,31 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**", "/auth/csrf", "/auth/login", "/auth/register")
                         .permitAll()
                         .anyRequest().authenticated())
+                .addFilterBefore(new ForwardedHttpsFilter(), DisableEncodeUrlFilter.class)
                 .addFilterBefore(new JwtCookieFilter(tokens, utilisateurs), UsernamePasswordAuthenticationFilter.class)
                 .build();
+    }
+
+    /**
+     * Marks requests forwarded by a TLS proxy as secure, so cookies get the Secure attribute. It can only
+     * upgrade a request: a forged header never removes a protection, and plain local http is unchanged.
+     */
+    private static final class ForwardedHttpsFilter extends OncePerRequestFilter {
+
+        @Override
+        protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+                throws ServletException, IOException {
+            String proto = request.getHeader("X-Forwarded-Proto");
+            if (proto == null || !proto.split(",", 2)[0].strip().equalsIgnoreCase("https")) {
+                chain.doFilter(request, response);
+                return;
+            }
+            chain.doFilter(new HttpServletRequestWrapper(request) {
+                @Override
+                public boolean isSecure() {
+                    return true;
+                }
+            }, response);
+        }
     }
 }

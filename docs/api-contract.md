@@ -67,7 +67,8 @@ a réussi. Les erreurs `401` et `403` utilisent également ce format.
 ## Session, CSRF et CORS
 
 La connexion utilise un JWT dans un cookie `httpOnly`, `SameSite` et `Secure`
-en HTTPS. Le navigateur envoie les cookies avec `credentials: include`. Aucun
+en HTTPS, y compris derrière un proxy TLS qui envoie `X-Forwarded-Proto: https`.
+Le navigateur envoie les cookies avec `credentials: include`. Aucun
 JWT ni hachage de mot de passe n'est renvoyé dans un DTO. La session est
 refusée si son compte est devenu inactif.
 
@@ -198,12 +199,12 @@ Une nouvelle affectation exige un formateur actif. Une capacité ne peut pas
 être réduite sous le nombre d'inscriptions en attente ou confirmées. La mise à
 jour du statut applique RG-30 et RG-32 ; la suppression applique RG-20 et RG-21.
 
-| Méthode et chemin | Rôle | Corps → réponse | Succès | Erreurs particulières |
 Un étudiant ne voit que les formations `OUVERTE` : la liste est filtrée (un
 filtre `statut` différent donne une liste vide). Le détail d'une autre
 formation reste lisible s'il y a une inscription en attente, confirmée ou notée ;
 sinon (aucune inscription ou inscription annulée sans note), il répond `404`. `ADMIN` et `FORMATEUR` voient tous les statuts.
 
+| Méthode et chemin | Rôle | Corps → réponse | Succès | Erreurs particulières |
 | --- | --- | --- | --- | --- |
 | `GET /formations` | A, F, E | — → `Page<Formation>` | `200` | — |
 | `POST /formations` | A | `FormationWrite` → `Formation` | `201` | `404` formateur absent ; `409` formateur inactif |
