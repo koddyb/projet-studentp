@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
@@ -76,14 +77,16 @@ public class GlobalExceptionHandler {
             String message = switch (status) {
                 case NOT_FOUND -> "Ressource inexistante.";
                 case METHOD_NOT_ALLOWED -> "Méthode non autorisée.";
+                case NOT_ACCEPTABLE -> "Format de réponse non disponible.";
                 case UNSUPPORTED_MEDIA_TYPE -> "Type de contenu non pris en charge.";
                 default -> "La requête est invalide.";
             };
             return ResponseEntity.status(status).headers(response.getHeaders())
+                    .contentType(MediaType.APPLICATION_JSON)
                     .body(new ApiError(Instant.now(), status.value(), code, message, request.getRequestURI(),
                             List.of()));
         }
-        LOGGER.error("Unexpected error", exception);
+        LOGGER.error("Unexpected error on {} {}", request.getMethod(), request.getRequestURI(), exception);
         return error(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Une erreur inattendue est survenue.",
                 request.getRequestURI(), List.of());
     }
@@ -106,6 +109,6 @@ public class GlobalExceptionHandler {
             HttpStatus status, String code, String message, String path,
             List<ApiError.FieldError> fieldErrors) {
         ApiError body = new ApiError(Instant.now(), status.value(), code, message, path, fieldErrors);
-        return ResponseEntity.status(status).body(body);
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
     }
 }
