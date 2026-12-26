@@ -28,10 +28,18 @@ test("student accounts cannot access people management pages", async ({
   await page.getByLabel("Adresse e-mail").fill(email);
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByRole("button", { name: "Se connecter" }).click();
+  await page.waitForURL("/");
   await page.goto("/etudiants");
 
   await expect(
     page.getByText("La gestion des étudiants est réservée aux administrateurs."),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ajouter" })).toHaveCount(0);
+
+  await page.goto("/formateurs");
+
+  await expect(
+    page.getByText("La gestion des formateurs est réservée aux administrateurs."),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Ajouter" })).toHaveCount(0);
 });
