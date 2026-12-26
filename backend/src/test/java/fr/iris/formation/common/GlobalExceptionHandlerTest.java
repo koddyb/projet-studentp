@@ -1,12 +1,18 @@
 package fr.iris.formation.common;
 
+import java.io.IOException;
+
 import com.mongodb.MongoException;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.TransactionSystemException;
 import org.springframework.test.web.servlet.MockMvc;
@@ -14,8 +20,11 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.WebUtils;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
@@ -29,13 +38,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class GlobalExceptionHandlerTest {
 
+    private final TestController controller = new TestController();
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mvc = MockMvcBuilders.standaloneSetup(new TestController())
+        mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
                 .build();
@@ -117,8 +127,49 @@ class GlobalExceptionHandlerTest {
                 .hasRootCauseInstanceOf(AccessDeniedException.class);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "112, '', 409, CONFLICT",
+            "251, TransientTransactionError, 409, CONFLICT",
+            // The transaction may have been committed: asking the user to try again would be wrong
+            "112, UnknownTransactionCommitResult, 500, INTERNAL_ERROR",
+            "11000, '', 500, INTERNAL_ERROR"
+    })
+    void mongoErrorIsAConflictOnlyWhenNothingWasWritten(int mongoCode, String label, int status, String code)
+            throws Exception {
+        mvc.perform(post("/test/mongo").param("code", String.valueOf(mongoCode)).param("label", label))
+                .andExpect(status().is(status))
+                .andExpect(jsonPath("$.code").value(code))
+                .andExpect(content().string(not(containsString("secret-detail"))));
+    }
+
+    @Test
+    void responseAlreadyBeingSentIsNotRewritten() throws Exception {
+        assertThatThrownBy(() -> mvc.perform(post("/test/committed"))).hasRootCauseMessage("secret-detail");
+        assertThat(controller.committed.getContentAsString()).isEqualTo("partial");
+    }
+
     @RestController
     static class TestController {
+
+        private MockHttpServletResponse committed;
+
+        @PostMapping("/test/committed")
+        void committed(HttpServletResponse response) throws IOException {
+            committed = WebUtils.getNativeResponse(response, MockHttpServletResponse.class);
+            response.getWriter().write("partial");
+            response.flushBuffer();
+            throw new IllegalStateException("secret-detail");
+        }
+
+        @PostMapping("/test/mongo")
+        void mongo(@RequestParam int code, @RequestParam String label) {
+            MongoException cause = new MongoException(code, "secret-detail");
+            if (!label.isEmpty()) {
+                cause.addLabel(label);
+            }
+            throw new TransactionSystemException("secret-detail", new IllegalStateException(cause));
+        }
 
         @PostMapping("/test/failure")
         void failure() {

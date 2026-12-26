@@ -1,19 +1,23 @@
 package fr.iris.formation.config;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.mongodb.MongoDatabaseFactory;
 import org.springframework.data.mongodb.MongoTransactionManager;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.session.DisableEncodeUrlFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -55,7 +59,8 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, JwtTokens tokens, UtilisateurRepository utilisateurs,
-            CookieCsrfTokenRepository csrfTokens, SecurityErrorHandler errors) throws Exception {
+            CookieCsrfTokenRepository csrfTokens, SecurityErrorHandler errors,
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
         return http
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfTokens))
                 .cors(Customizer.withDefaults())
@@ -78,6 +83,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .addFilterBefore(new ForwardedHttpsFilter(), DisableEncodeUrlFilter.class)
                 .addFilterBefore(new JwtCookieFilter(tokens, utilisateurs), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new UnexpectedErrorFilter(exceptionResolver), JwtCookieFilter.class)
                 .build();
     }
 
@@ -101,6 +107,34 @@ public class SecurityConfig {
                     return true;
                 }
             }, response);
+        }
+    }
+
+    /**
+     * Hands errors raised before the controllers, such as a database failure while reading the session, to
+     * GlobalExceptionHandler. Left alone, they reach the container's /error page, which answers 401 without a session.
+     */
+    private static final class UnexpectedErrorFilter extends OncePerRequestFilter {
+
+        private final HandlerExceptionResolver exceptionResolver;
+
+        UnexpectedErrorFilter(HandlerExceptionResolver exceptionResolver) {
+            this.exceptionResolver = exceptionResolver;
+        }
+
+        @Override
+        protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+                throws ServletException, IOException {
+            try {
+                chain.doFilter(request, response);
+            } catch (AccessDeniedException | AuthenticationException exception) {
+                throw exception;
+            } catch (Exception exception) {
+                if (response.isCommitted()
+                        || exceptionResolver.resolveException(request, response, null, exception) == null) {
+                    throw exception;
+                }
+            }
         }
     }
 }

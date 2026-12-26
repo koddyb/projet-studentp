@@ -57,6 +57,7 @@ mot de passe, détail interne ou trace d'exception n'est renvoyé.
 | `403` | `FORBIDDEN` | Rôle ou accès à la ressource interdit, ou protection CSRF invalide. |
 | `404` | `NOT_FOUND` | Ressource ou route inexistante (avec une session ; sans session, `401`). |
 | `405` | `METHOD_NOT_ALLOWED` | Méthode HTTP non prise en charge par la route. |
+| `406` | `NOT_ACCEPTABLE` | Format de réponse demandé (en-tête `Accept`) non disponible. |
 | `415` | `UNSUPPORTED_MEDIA_TYPE` | Type de contenu de la requête non pris en charge. |
 | `409` | `CONFLICT` | Conflit d'unicité ou opération contraire à une règle de gestion. |
 | `500` | `INTERNAL_ERROR` | Erreur inattendue, sans détails techniques dans la réponse. |
