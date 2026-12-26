@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { BarChart, type BarChartItem } from "@/components/charts/BarChart";
 import { Alert } from "@/components/ui/Alert";
@@ -10,6 +11,7 @@ import { Table } from "@/components/ui/Table";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import type {
+  Formation,
   FormationsParCategorie,
   InscriptionsParFormation,
   MoyenneGenerale,
@@ -26,6 +28,7 @@ interface AdminDashboard {
   totals: Totaux;
   categories: FormationsParCategorie[];
   topFormations: InscriptionsParFormation[];
+  enrolments: InscriptionsParFormation[];
   topStudents: TopEtudiant[];
   average: MoyenneGenerale;
   price: PrixMoyen;
@@ -39,9 +42,38 @@ interface TeacherDashboard {
 interface StudentDashboard {
   role: "ETUDIANT";
   grades: NotesEtudiant;
+  /** Course titles by id; a title that could not be loaded is missing. */
+  titles: Record<string, string>;
 }
 
 type DashboardData = AdminDashboard | TeacherDashboard | StudentDashboard;
+
+function gradedEnrolments(grades: NotesEtudiant) {
+  return grades.notes.filter(
+    (inscription) =>
+      inscription.statut === "CONFIRMEE" && inscription.note !== null,
+  );
+}
+
+/**
+ * Reads each course by id: the /formations list only returns open courses to a
+ * student. One failing title must not hide the grades.
+ */
+async function loadTitles(ids: string[]): Promise<Record<string, string>> {
+  const entries = await Promise.all(
+    [...new Set(ids)].map(async (id) => {
+      try {
+        const formation = await api.get<Formation>(
+          `/formations/${encodeURIComponent(id)}`,
+        );
+        return [[id, formation.titre]];
+      } catch {
+        return [];
+      }
+    }),
+  );
+  return Object.fromEntries(entries.flat());
+}
 
 function averageLabel(value: number | null): string {
   return value === null
@@ -121,6 +153,15 @@ function AdminView({ data }: { data: AdminDashboard }) {
           title="Top 5 des étudiants (moyenne)"
           items={students}
           valueLabel="/ 20"
+          max={20}
+        />
+        <BarChart
+          title="Inscriptions confirmées par formation"
+          items={data.enrolments.map((item) => ({
+            label: item.titre,
+            value: item.nombre,
+          }))}
+          valueLabel="inscription(s)"
         />
       </section>
       <section className="flex flex-col gap-3">
@@ -170,10 +211,7 @@ function TeacherView({ data }: { data: TeacherDashboard }) {
 }
 
 function StudentView({ data }: { data: StudentDashboard }) {
-  const graded = data.grades.notes.filter(
-    (inscription) =>
-      inscription.statut === "CONFIRMEE" && inscription.note !== null,
-  );
+  const graded = gradedEnrolments(data.grades);
   return (
     <section className="flex flex-col gap-5">
       <h2 className="text-xl font-semibold">Mon parcours</h2>
@@ -184,8 +222,11 @@ function StudentView({ data }: { data: StudentDashboard }) {
       <BarChart
         title="Mes notes (inscriptions confirmées)"
         valueLabel="/ 20"
+        max={20}
         items={graded.map((inscription) => ({
-          label: `Formation ${inscription.formationId.slice(0, 8)}`,
+          label:
+            data.titles[inscription.formationId] ??
+            `Titre indisponible (réf. ${inscription.formationId.slice(-6)})`,
           value: inscription.note ?? 0,
         }))}
       />
@@ -206,12 +247,17 @@ function Metric({ label, value }: { label: string; value: string | number }) {
 }
 
 export function Dashboard() {
-  const { session, status } = useSession();
+  const router = useRouter();
+  const { session, status, error: sessionError } = useSession();
   const currentSession = session;
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    if (status === "unauthenticated") router.replace("/login");
+  }, [router, status]);
 
   useEffect(() => {
     const activeSession = currentSession;
@@ -220,21 +266,30 @@ export function Dashboard() {
     async function load(activeSession: SessionResponse) {
       try {
         if (activeSession.role === "ADMIN") {
-          const [totals, categories, topFormations, topStudents, average, price] =
-            await Promise.all([
-              api.get<Totaux>("/stats/totaux"),
-              api.get<FormationsParCategorie[]>("/stats/formations-par-categorie"),
-              api.get<InscriptionsParFormation[]>("/stats/top-formations"),
-              api.get<TopEtudiant[]>("/stats/top-etudiants"),
-              api.get<MoyenneGenerale>("/stats/moyenne-generale"),
-              api.get<PrixMoyen>("/stats/prix-moyen"),
-            ]);
+          const [
+            totals,
+            categories,
+            topFormations,
+            enrolments,
+            topStudents,
+            average,
+            price,
+          ] = await Promise.all([
+            api.get<Totaux>("/stats/totaux"),
+            api.get<FormationsParCategorie[]>("/stats/formations-par-categorie"),
+            api.get<InscriptionsParFormation[]>("/stats/top-formations"),
+            api.get<InscriptionsParFormation[]>("/stats/inscriptions-par-formation"),
+            api.get<TopEtudiant[]>("/stats/top-etudiants"),
+            api.get<MoyenneGenerale>("/stats/moyenne-generale"),
+            api.get<PrixMoyen>("/stats/prix-moyen"),
+          ]);
           if (active) {
             setData({
               role: "ADMIN",
               totals,
               categories,
               topFormations,
+              enrolments,
               topStudents,
               average,
               price,
@@ -249,7 +304,10 @@ export function Dashboard() {
           const grades = await api.get<NotesEtudiant>(
             `/etudiants/${activeSession.id}/notes`,
           );
-          if (active) setData({ role: "ETUDIANT", grades });
+          const titles = await loadTitles(
+            gradedEnrolments(grades).map((inscription) => inscription.formationId),
+          );
+          if (active) setData({ role: "ETUDIANT", grades, titles });
         }
       } catch (requestError) {
         if (active) {
@@ -269,6 +327,21 @@ export function Dashboard() {
     };
   }, [currentSession, refresh, status]);
 
+  function reload() {
+    setError(null);
+    setLoading(true);
+    setRefresh((current) => current + 1);
+  }
+
+  if (status === "unauthenticated") return null;
+  if (status === "error") {
+    return (
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-6 sm:p-10">
+        <h1 className="text-2xl font-semibold">Session indisponible</h1>
+        <Alert variant="error">{sessionError}</Alert>
+      </main>
+    );
+  }
   if (status === "loading" || loading) {
     return (
       <main className="mx-auto w-full max-w-7xl flex-1 p-6 sm:p-10">
@@ -276,7 +349,7 @@ export function Dashboard() {
       </main>
     );
   }
-  if (status !== "authenticated" || !session) return null;
+  if (!session) return null;
 
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-6 sm:p-10">
@@ -290,11 +363,7 @@ export function Dashboard() {
         <Button
           type="button"
           variant="secondary"
-          onClick={() => {
-            setError(null);
-            setLoading(true);
-            setRefresh((current) => current + 1);
-          }}
+          onClick={reload}
         >
           Actualiser
         </Button>
@@ -306,11 +375,7 @@ export function Dashboard() {
             <Button
               type="button"
               variant="secondary"
-              onClick={() => {
-                setError(null);
-                setLoading(true);
-                setRefresh((current) => current + 1);
-              }}
+              onClick={reload}
             >
               Réessayer
             </Button>
