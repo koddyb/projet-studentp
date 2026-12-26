@@ -16,9 +16,9 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] Un test par règle RG (email unique x2, double inscription, capacité, note 0-20, notes visibles, formateur/étudiant, suppression admin, suppression contrôlée)
-- [ ] make test vert
-- [ ] Aucun test désactivé
+- [x] Un test par règle RG (email unique x2, double inscription, capacité, note 0-20, notes visibles, formateur/étudiant, suppression admin, suppression contrôlée)
+- [x] make test vert (vérifié avec `./mvnw -B verify` sur un MongoDB jetable ; la CI fait foi)
+- [x] Aucun test désactivé
 
 ## Fichiers concernés
 
