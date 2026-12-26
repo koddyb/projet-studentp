@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -21,7 +22,8 @@ function isEtudiant(personne: Personne): personne is Etudiant {
 }
 
 export function PersonnesPage({ type }: { type: PersonneType }) {
-  const { session, status } = useSession();
+  const router = useRouter();
+  const { session, status, error: sessionError } = useSession();
   const [filters, setFilters] = useState({ query: "", niveau: "", statut: "" });
   const [applied, setApplied] = useState(filters);
   const [page, setPage] = useState(0);
@@ -30,6 +32,10 @@ export function PersonnesPage({ type }: { type: PersonneType }) {
   const [error, setError] = useState<string | null>(null);
   const path = type === "etudiant" ? "/etudiants" : "/formateurs";
   const title = type === "etudiant" ? "Étudiants" : "Formateurs";
+
+  useEffect(() => {
+    if (status === "unauthenticated") router.replace("/login");
+  }, [router, status]);
 
   useEffect(() => {
     if (status !== "authenticated" || session?.role !== "ADMIN") return;
@@ -74,7 +80,16 @@ export function PersonnesPage({ type }: { type: PersonneType }) {
   if (status === "loading") {
     return <p role="status" className="p-6">Vérification des droits…</p>;
   }
-  if (status !== "authenticated" || session?.role !== "ADMIN") {
+  if (status === "unauthenticated") return null;
+  if (status === "error") {
+    return (
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-6 sm:p-10">
+        <h1 className="text-2xl font-semibold">Session indisponible</h1>
+        <Alert variant="error">{sessionError}</Alert>
+      </main>
+    );
+  }
+  if (session?.role !== "ADMIN") {
     return (
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-6 sm:p-10">
         <Alert variant="error">
@@ -157,7 +172,11 @@ export function PersonnesPage({ type }: { type: PersonneType }) {
           onChange={(event) =>
             setFilters((current) => ({ ...current, query: event.target.value }))
           }
-          placeholder="Nom, prénom ou e-mail"
+          placeholder={
+            type === "etudiant"
+              ? "Nom, prénom ou e-mail"
+              : "Nom, prénom, e-mail ou spécialité"
+          }
         />
         {type === "etudiant" && (
           <label className="flex flex-col gap-1 text-sm font-medium">
@@ -216,6 +235,7 @@ export function PersonnesPage({ type }: { type: PersonneType }) {
                 disabled={page === 0}
                 onClick={() => {
                   setLoading(true);
+                  setError(null);
                   setPage((current) => Math.max(0, current - 1));
                 }}
               >
@@ -227,6 +247,7 @@ export function PersonnesPage({ type }: { type: PersonneType }) {
                 disabled={page + 1 >= result.totalPages}
                 onClick={() => {
                   setLoading(true);
+                  setError(null);
                   setPage((current) => current + 1);
                 }}
               >
