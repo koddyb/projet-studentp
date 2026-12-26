@@ -3,16 +3,21 @@ export interface BarChartItem {
   value: number;
 }
 
+const valueFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+
 export function BarChart({
   title,
   items,
   valueLabel,
+  max,
 }: {
   title: string;
   items: BarChartItem[];
   valueLabel: string;
+  /** Fixed scale of the bars; defaults to the highest value. */
+  max?: number;
 }) {
-  const maximum = Math.max(1, ...items.map((item) => item.value));
+  const maximum = max ?? Math.max(1, ...items.map((item) => item.value));
 
   return (
     <section
@@ -27,23 +32,19 @@ export function BarChart({
         <ol className="mt-4 flex flex-col gap-3">
           {items.map((item, index) => (
             <li key={`${item.label}-${index}`} className="grid gap-1">
-              <div className="flex items-center justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate">{item.label}</span>
+              <div className="flex items-start justify-between gap-3 text-sm">
+                <span className="min-w-0 break-words">{item.label}</span>
                 <span className="shrink-0 font-medium">
-                  {item.value} {valueLabel}
+                  {valueFormat.format(item.value)} {valueLabel}
                 </span>
               </div>
               <div
-                role="progressbar"
-                aria-label={item.label}
-                aria-valuemin={0}
-                aria-valuemax={maximum}
-                aria-valuenow={item.value}
+                aria-hidden="true"
                 className="h-2 overflow-hidden rounded-full bg-muted"
               >
                 <div
                   className="h-full rounded-full bg-primary"
-                  style={{ width: `${(item.value / maximum) * 100}%` }}
+                  style={{ width: `${Math.min(100, (item.value / maximum) * 100)}%` }}
                 />
               </div>
             </li>
