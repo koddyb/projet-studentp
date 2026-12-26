@@ -23,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {
         "JWT_SECRET=test-only-signing-key-with-at-least-32-bytes",
+        "spring.mongodb.uri=${TEST_MONGODB_URI:${MONGODB_URI:mongodb://localhost:27017/formation_test?serverSelectionTimeoutMS=3000}}",
         "app.frontend-origin=http://frontend.example.test"
 })
 class SecurityHardeningIntegrationTest {

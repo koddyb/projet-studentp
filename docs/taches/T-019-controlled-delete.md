@@ -16,10 +16,10 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] Supprimer une formation avec inscriptions = 409 explicite
-- [ ] Même traitement pour un étudiant ou un formateur avec dépendances
-- [ ] Suppression sans dépendance réussie
-- [ ] Un test par cas
+- [x] Supprimer une formation avec inscriptions = 409 explicite
+- [x] Même traitement pour un étudiant ou un formateur avec dépendances
+- [x] Suppression sans dépendance réussie
+- [x] Un test par cas
 
 ## Fichiers concernés
 
