@@ -143,17 +143,28 @@ export interface StatistiquesFormation {
   moyenne: number | null;
 }
 
-export interface InscriptionResponse {
+export type StatutInscription = "EN_ATTENTE" | "CONFIRMEE" | "ANNULEE";
+
+export interface Inscription {
   id: string;
   etudiantId: string;
   formationId: string;
   dateInscription: string;
-  statut: "EN_ATTENTE" | "CONFIRMEE" | "ANNULEE";
+  statut: StatutInscription;
   note: number | null;
+}
+
+export interface InscriptionCreate {
+  etudiantId: string;
+  formationId: string;
+}
+
+export interface NoteUpdate {
+  note: number;
 }
 
 export interface NotesEtudiant {
   etudiantId: string;
-  notes: InscriptionResponse[];
+  notes: Inscription[];
   moyenne: number | null;
 }

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import type { Formation } from "@/lib/types";
+import type { Formation, Inscription, InscriptionCreate } from "@/lib/types";
 
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat("fr-FR", {
@@ -25,6 +25,8 @@ export function FormationDetail({ id }: { id: string }) {
   const [formation, setFormation] = useState<Formation | null>(null);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
+  const [enrolling, setEnrolling] = useState(false);
+  const [enrolled, setEnrolled] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -72,6 +74,29 @@ export function FormationDetail({ id }: { id: string }) {
     }
   }
 
+  async function enrol() {
+    if (!formation || session?.role !== "ETUDIANT") return;
+    const body: InscriptionCreate = {
+      etudiantId: session.id,
+      formationId: formation.id,
+    };
+    setEnrolling(true);
+    setError(null);
+    try {
+      await api.post<Inscription>("/inscriptions", body);
+      setEnrolled(true);
+      showToast("Demande d’inscription enregistrée.", "success");
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Impossible de vous inscrire à cette formation.",
+      );
+    } finally {
+      setEnrolling(false);
+    }
+  }
+
   if (loading) {
     return <p role="status" className="p-6">Chargement de la formation…</p>;
   }
@@ -82,6 +107,14 @@ export function FormationDetail({ id }: { id: string }) {
         ← Toutes les formations
       </Link>
       {error && <Alert variant="error">{error}</Alert>}
+      {enrolled && (
+        <Alert variant="success">
+          Votre demande est en attente de validation.{" "}
+          <Link href="/inscriptions" className="underline">
+            Voir mes inscriptions
+          </Link>
+        </Alert>
+      )}
       {!formation && !error && (
         <Alert variant="error">Formation introuvable.</Alert>
       )}
@@ -112,6 +145,13 @@ export function FormationDetail({ id }: { id: string }) {
                 </Button>
               </div>
             )}
+            {session?.role === "ETUDIANT" &&
+              formation.statut === "OUVERTE" &&
+              !enrolled && (
+                <Button loading={enrolling} onClick={() => void enrol()}>
+                  S’inscrire
+                </Button>
+              )}
           </header>
           <section className="grid gap-6 rounded-lg border border-border bg-surface p-6 sm:grid-cols-2">
             <div className="sm:col-span-2">
