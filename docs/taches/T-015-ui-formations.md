@@ -16,11 +16,11 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] Liste avec recherche, filtres, tri
-- [ ] Page détail
-- [ ] Formulaire d'ajout et de modification avec erreurs de validation
-- [ ] Bouton supprimer visible pour ADMIN seulement
-- [ ] Types TS des DTO de ces pages ajoutés à `frontend/src/lib/types.ts`, conformes au contrat (T-005)
+- [x] Liste avec recherche, filtres, tri
+- [x] Page détail
+- [x] Formulaire d'ajout et de modification avec erreurs de validation
+- [x] Bouton supprimer visible pour ADMIN seulement
+- [x] Types TS des DTO de ces pages ajoutés à `frontend/src/lib/types.ts`, conformes au contrat (T-005)
 
 ## Fichiers concernés
 

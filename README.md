@@ -55,6 +55,16 @@ make up       # construit, démarre et attend que les services soient prêts
 
 Le premier lancement est long (images et dépendances à télécharger).
 
+Une fois la stack prête, charger les données de démonstration (fictives, rejouable) :
+
+```bash
+make seed
+```
+
+`make seed` remplace les documents de démonstration (`replaceOne` avec `upsert`) : les modifications faites sur ces documents sont écrasées.
+
+Puis ouvrir http://localhost:3000. Aux lancements suivants, `make up` suffit : les données sont conservées. Un étudiant peut créer son compte sur http://localhost:3000/register.
+
 ## URLs
 
 | Service | URL |
@@ -97,10 +107,20 @@ conserver les identifiants MongoDB existants.
 
 | Commande | Effet |
 | --- | --- |
+| `make seed` | Charge les données de démonstration |
 | `make logs` | Suit les journaux |
 | `make down` | Arrête les services, **conserve** les données |
 | `make dev-tools` | Démarre Mongo Express |
 | `make clean` | ⚠️ Arrête les services et **efface les volumes, donc toutes les données** de la base (et le cache Maven) |
+
+## Démonstration des opérateurs
+
+[`db/queries/crud-operators.js`](db/queries/crud-operators.js) illustre `$lt`, `$lte`, `$gt`, `updateOne`, `updateMany`, `deleteOne` et `deleteMany` sur une collection `_demo_…` qu'il crée puis supprime, sans toucher aux collections métier. Stack démarrée :
+
+```bash
+set -a; . ./.env; set +a
+docker compose exec -T mongo mongosh --quiet -u "$MONGO_ROOT_USER" -p "$MONGO_ROOT_PASSWORD" --authenticationDatabase admin "$MONGO_DB" < db/queries/crud-operators.js
+```
 
 ## Tests
 

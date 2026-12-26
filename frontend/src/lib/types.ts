@@ -38,6 +38,70 @@ export interface LoginRequest {
   motDePasse: string;
 }
 
+export type Niveau = "L1" | "L2" | "L3" | "M1" | "M2";
+
+export interface Etudiant {
+  id: string;
+  nom: string;
+  prenom: string;
+  email: string;
+  niveau: Niveau;
+  statut: StatutCompte;
+  dateCreation: string;
+}
+
+export interface EtudiantCreate {
+  nom: string;
+  prenom: string;
+  email: string;
+  motDePasse: string;
+  niveau: Niveau;
+}
+
+export type EtudiantUpdate = Omit<EtudiantCreate, "motDePasse">;
+
+export interface Formateur {
+  id: string;
+  nom: string;
+  prenom: string;
+  email: string;
+  specialite: string;
+  statut: StatutCompte;
+}
+
+export interface FormateurCreate {
+  nom: string;
+  prenom: string;
+  email: string;
+  motDePasse: string;
+  specialite: string;
+}
+
+export type FormateurUpdate = Omit<FormateurCreate, "motDePasse">;
+
+export type StatutFormation =
+  | "BROUILLON"
+  | "OUVERTE"
+  | "TERMINEE"
+  | "ANNULEE";
+
+export interface Formation {
+  id: string;
+  titre: string;
+  description: string;
+  categorie: string;
+  niveau: Niveau;
+  prix: number;
+  dureeHeures: number;
+  capaciteMax: number;
+  formateurId: string;
+  dateDebut: string;
+  dateFin: string;
+  statut: StatutFormation;
+}
+
+export type FormationWrite = Omit<Formation, "id">;
+
 export interface Totaux {
   etudiants: number;
   formateurs: number;
