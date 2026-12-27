@@ -37,7 +37,7 @@ test("protects private routes and supports login and logout", async ({
   await page.getByRole("button", { name: "Se connecter" }).click();
   await expect(page).toHaveURL("/");
   await expect(page.getByText(email)).toBeVisible();
-  await expect(page.getByText("ETUDIANT")).toBeVisible();
+  await expect(page.getByText("Rôle : Étudiant")).toBeVisible();
 
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await expect(page).toHaveURL(/\/login$/);
