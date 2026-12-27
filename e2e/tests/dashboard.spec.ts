@@ -1,27 +1,32 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "./regles/support";
 
 const api = process.env.E2E_API_URL ?? "http://localhost:8080";
 
 test("student dashboard shows personal metrics, not admin statistics", async ({
   page,
   request,
+  scenario,
 }) => {
   const email = `dashboard-${randomUUID()}@example.test`;
   const password = "e2e-password-123";
   const csrfResponse = await request.get(`${api}/auth/csrf`);
   expect(csrfResponse.ok()).toBeTruthy();
   const { token } = (await csrfResponse.json()) as { token: string };
-  const registration = await request.post(`${api}/auth/register`, {
-    data: {
-      nom: "Test",
-      prenom: "Dashboard",
-      email,
-      motDePasse: password,
-      niveau: "L1",
-    },
-    headers: { "X-CSRF-Token": token },
-  });
+  const registration = await scenario.registerStudent(page, email, () =>
+    request.post(`${api}/auth/register`, {
+      data: {
+        nom: "Test",
+        prenom: "Dashboard",
+        email,
+        motDePasse: password,
+        niveau: "L1",
+      },
+      headers: { "X-CSRF-Token": token },
+    }),
+  );
   expect(registration.status()).toBe(201);
 
   await page.goto("/login");

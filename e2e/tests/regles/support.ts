@@ -249,6 +249,20 @@ export class Scenario {
     return this.newAccount("/etudiants", this.students, { niveau: "M1" });
   }
 
+  /**
+   * Runs the public registration of a test, through the interface or the API,
+   * and removes the student account afterwards.
+   */
+  registerStudent<T>(
+    page: Page,
+    email: string,
+    register: () => Promise<T>,
+  ): Promise<T> {
+    this.pages.add(page);
+    this.students.push(email);
+    return this.gate.run(register);
+  }
+
   newTrainer(): Promise<Account> {
     return this.newAccount("/formateurs", this.trainers, { specialite: "Tests" });
   }

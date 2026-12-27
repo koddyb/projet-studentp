@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
 
 import { LoginPage } from "../pages/login";
+import { expect, test } from "./regles/support";
 
 const api = process.env.E2E_API_URL ?? "http://localhost:8080";
 
 test("protects private routes and supports login and logout", async ({
   page,
   request,
+  scenario,
 }) => {
   const email = `e2e-${randomUUID()}@example.test`;
   const password = "e2e-password-123";
@@ -15,16 +16,18 @@ test("protects private routes and supports login and logout", async ({
   expect(csrfResponse.ok()).toBeTruthy();
   const { token } = (await csrfResponse.json()) as { token: string };
 
-  const registration = await request.post(`${api}/auth/register`, {
-    data: {
-      nom: "Test",
-      prenom: "E2E",
-      email,
-      motDePasse: password,
-      niveau: "L1",
-    },
-    headers: { "X-CSRF-Token": token },
-  });
+  const registration = await scenario.registerStudent(page, email, () =>
+    request.post(`${api}/auth/register`, {
+      data: {
+        nom: "Test",
+        prenom: "E2E",
+        email,
+        motDePasse: password,
+        niveau: "L1",
+      },
+      headers: { "X-CSRF-Token": token },
+    }),
+  );
   expect(registration.status()).toBe(201);
 
   const login = new LoginPage(page);
@@ -51,7 +54,10 @@ test("protects private routes and supports login and logout", async ({
   ).toBeVisible();
 });
 
-test("lets a student register, then sign in", async ({ page }) => {
+test("lets a student register, then sign in", async ({
+  page,
+  scenario,
+}) => {
   const email = `register-${randomUUID()}@example.test`;
   const password = "e2e-password-123";
 
@@ -67,7 +73,7 @@ test("lets a student register, then sign in", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("link", { name: "Créer un compte" }).click();
   await expect(page).toHaveURL(/\/register$/);
-  await submitRegistration();
+  await scenario.registerStudent(page, email, submitRegistration);
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByText("Compte créé.")).toBeVisible();
 
