@@ -17,7 +17,22 @@ const formateurs = db.getCollection("formateurs");
 const formations = db.getCollection("formations");
 const inscriptions = db.getCollection("inscriptions");
 
-const now = new Date("2026-01-15T10:00:00.000Z");
+// Every date is relative to the day the seed runs, computed once at midnight UTC
+// so that the whole data set stays consistent (and identical within a day):
+//   accounts created: D-120
+//   enrollments:      D-90 to D-63
+//   formations 1-20:  started D-60 to D-41, end D+90 to D+109 (in progress)
+//   formations 21-30: start D+45 to D+54, end D+195 to D+204 (upcoming)
+// Upcoming formations therefore stay upcoming for 45 days; then replay the seed.
+const DAY_MS = 24 * 60 * 60 * 1000;
+const today = new Date();
+today.setUTCHours(0, 0, 0, 0);
+const daysFromToday = (days) => new Date(today.getTime() + days * DAY_MS);
+
+const niveaux = ["L1", "L2", "L3", "M1", "M2"];
+const IN_PROGRESS_FORMATIONS = 20;
+const FORMATION_DAYS = 150;
+const accountCreation = daysFromToday(-120);
 
 const upsert = (collection, document) => {
   const result = collection.replaceOne(
@@ -37,7 +52,7 @@ upsert(utilisateurs, {
   motDePasseHash: adminHash,
   role: "ADMIN",
   statut: "ACTIF",
-  dateCreation: now,
+  dateCreation: accountCreation,
 });
 
 for (let number = 1; number <= 100; number += 1) {
@@ -50,7 +65,7 @@ for (let number = 1; number <= 100; number += 1) {
     motDePasseHash: etudiantHash,
     role: "ETUDIANT",
     statut: "ACTIF",
-    dateCreation: now,
+    dateCreation: accountCreation,
   });
 
   upsert(etudiants, {
@@ -58,7 +73,7 @@ for (let number = 1; number <= 100; number += 1) {
     nom: `Etudiant${String(number).padStart(3, "0")}`,
     prenom: "Demo",
     email,
-    niveau: ["L1", "L2", "L3", "M1", "M2"][(number - 1) % 5],
+    niveau: niveaux[(number - 1) % 5],
   });
 }
 
@@ -73,7 +88,7 @@ for (let number = 101; number <= 120; number += 1) {
     motDePasseHash: formateurHash,
     role: "FORMATEUR",
     statut: "ACTIF",
-    dateCreation: now,
+    dateCreation: accountCreation,
   });
 
   upsert(formateurs, {
@@ -93,26 +108,31 @@ for (let number = 101; number <= 120; number += 1) {
 for (let number = 201; number <= 230; number += 1) {
   const index = number - 200;
   const id = formationId(number);
+  const startDay =
+    index <= IN_PROGRESS_FORMATIONS
+      ? -60 + (index - 1)
+      : 45 + (index - IN_PROGRESS_FORMATIONS - 1);
 
   upsert(formations, {
     _id: id,
     titre: `Formation Demo ${String(index).padStart(2, "0")}`,
     description: "Formation fictive utilisee pour les demonstrations.",
     categorie: ["Developpement", "Data", "Securite", "Gestion"][ (index - 1) % 4 ],
+    niveau: niveaux[(index - 1) % 5],
     prix: Decimal128.fromString(String(100 + (index - 1) * 25)),
     dureeHeures: 12 + ((index - 1) % 24),
     capaciteMax: 8 + ((index - 1) % 5),
     formateurId: trainerId(101 + ((index - 1) % 20)),
-    dateDebut: new Date(Date.UTC(2026, 0, 10 + ((index - 1) % 20))),
-    dateFin: new Date(Date.UTC(2026, 5, 10 + ((index - 1) % 20))),
+    dateDebut: daysFromToday(startDay),
+    dateFin: daysFromToday(startDay + FORMATION_DAYS),
     statut: "OUVERTE",
   });
 }
 
 // Demo grade for a confirmed enrollment, or null for one in four of them.
 // Fully deterministic: a level per student (6 to 17) plus a small variation per
-// enrollment (0 to 2), in quarter points. These constants give 30 students two
-// grades and put two equal averages (17.00) in the top 5 students.
+// enrollment (0 to 2), in quarter points. Only formations 1-20 are graded, which
+// gives 75 grades: 45 students have one and 15 have two (the minimum to be ranked).
 const gradeFor = (index, studentNumber) => {
   if (index % 4 === 0) {
     return null;
@@ -130,7 +150,10 @@ for (let number = 301; number <= 500; number += 1) {
   const studentNumber = 1 + ((index - 1) % 100);
   const formationNumber = 201 + ((index - 1) % 30);
   const statut = index <= 140 ? "CONFIRMEE" : "EN_ATTENTE";
-  const note = statut === "CONFIRMEE" ? gradeFor(index, studentNumber) : null;
+  // No grade before the formation has started
+  const hasStarted = formationNumber <= 200 + IN_PROGRESS_FORMATIONS;
+  const note =
+    statut === "CONFIRMEE" && hasStarted ? gradeFor(index, studentNumber) : null;
 
   if (note !== null) {
     gradeCount += 1;
@@ -140,7 +163,7 @@ for (let number = 301; number <= 500; number += 1) {
     _id: id,
     etudiantId: studentId(studentNumber),
     formationId: formationId(formationNumber),
-    dateInscription: new Date(Date.UTC(2026, 0, 1 + ((index - 1) % 28))),
+    dateInscription: daysFromToday(-90 + ((index - 1) % 28)),
     statut,
     ...(note === null ? {} : { note }),
   });
