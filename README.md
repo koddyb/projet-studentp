@@ -98,7 +98,7 @@ Créés par `make seed`. **Données fictives, à ne jamais réutiliser** : ces m
 
 « (API) » : action disponible dans l'API, sans écran dans l'interface pour le moment. Droits détaillés dans le [contrat d'API](docs/api-contract.md).
 
-**Annulation refusée à l'étudiant de démo** : un étudiant ne peut plus annuler une inscription dès que la formation a commencé, ni une inscription déjà notée (l'API répond `409`). Les formations de démo ont toutes commencé en janvier 2026 : ce refus est donc attendu.
+**Annulation refusée à l'étudiant de démo** : un étudiant ne peut plus annuler une inscription dès que la formation a commencé, ni une inscription déjà notée (l'API répond `409`). Les dates de démo sont relatives au jour où `make seed` est lancé : les formations 01 à 20 sont déjà commencées, les formations 21 à 30 commencent au moins 45 jours plus tard. Les deux inscriptions de `etudiant001@demo.test` portent sur des formations commencées et sont déjà notées : ce refus est donc attendu. Pour montrer une annulation acceptée, utiliser `etudiant021@demo.test` (même mot de passe que `etudiant001@demo.test`), inscrit à la formation 21, à venir et sans note. Relancer `make seed` avant une démo : les formations 21 à 30 ne restent à venir que 45 jours après son lancement.
 
 L'interface n'a pas de menu commun. Pages à ouvrir directement par leur URL si aucun lien n'y mène :
 
