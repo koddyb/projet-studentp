@@ -1,6 +1,6 @@
 # Architecture
 
-Architecture cible de la plateforme. Chaque élément est marqué **existant** (dans le dépôt) ou **prévu** (à réaliser par la [fiche de tâche](taches/README.md) indiquée). Les besoins et les règles de gestion (RG) viennent du [cahier des charges fonctionnel](cahier-des-charges-fonctionnel.md).
+Architecture de la plateforme. Tous les éléments décrits sont **existants** (dans le dépôt) ; un numéro `T-nnn` renvoie à la [fiche de tâche](taches/README.md) correspondante. Les besoins et les règles de gestion (RG) viennent du [cahier des charges fonctionnel](cahier-des-charges-fonctionnel.md).
 
 ## Vue d'ensemble
 
@@ -12,13 +12,13 @@ flowchart LR
     M[("MongoDB 7<br/>:27017")]
 
     U -->|pages| F
-    U -->|"requêtes JSON + cookie JWT (prévu)"| A
+    U -->|"requêtes JSON + cookie JWT"| A
     A -->|"Spring Data / MongoTemplate"| M
 ```
 
-Les trois services sont décrits dans `docker-compose.yml` ; Mongo Express s'ajoute avec le profil `dev`. L'API reçoit `MONGODB_URI` et `JWT_SECRET`, le frontend `NEXT_PUBLIC_API_URL`.
+Les trois services sont décrits dans `docker-compose.yml` ; `mongo-replica-init` initialise le replica set au démarrage et Mongo Express s'ajoute avec le profil `dev`. L'API reçoit `MONGODB_URI` et `JWT_SECRET`, le frontend `NEXT_PUBLIC_API_URL`.
 
-**Existant** : la stack Docker, la route `/actuator/health`, la page d'accueil du frontend et l'initialisation de la base. Tout le métier reste à développer.
+**Existant** : la stack Docker, la route `/actuator/health`, l'initialisation de la base et son jeu de données, l'authentification, l'API métier (comptes, formations, étudiants, formateurs, inscriptions, notes, statistiques) et les pages du frontend.
 
 ## Backend (`backend/src/main/java/fr/iris/formation/`)
 
@@ -26,14 +26,15 @@ Organisation par fonctionnalité pour les controllers, services et DTO. Les docu
 
 ```
 fr.iris.formation
-├── BackendApplication.java   existant
-├── config/                   SecurityConfig (existant, minimal), CorsConfig (T-024)
-├── security/                 JWT, filtre, rôles (T-010), InputSanitizer (T-024)
-├── common/                   erreurs métier, format d'erreur, validation (T-006)
+├── BackendApplication.java
+├── config/                   SecurityConfig (T-010), CorsConfig (T-024)
+├── security/                 JWT, filtre, utilisateur courant (T-010), InputSanitizer (T-024)
+├── common/                   erreurs métier, format d'erreur, gestion des exceptions (T-006)
 ├── domain/                   Utilisateur, Etudiant, Formateur, Formation,
 │                             Inscription, enums (T-008)
 ├── repository/               un repository par collection (T-008)
-├── auth/                     connexion, déconnexion, comptes (T-010)
+├── auth/                     inscription, connexion, déconnexion, session (T-010)
+├── compte/                   liste des comptes et changement de statut
 ├── formation/                controller, service, DTO (T-012)
 ├── etudiant/                 controller, service, DTO (T-013)
 ├── formateur/                controller, service, DTO (T-014)
@@ -41,7 +42,7 @@ fr.iris.formation
 └── stats/                    pipelines d'agrégation (T-020)
 ```
 
-Seuls `BackendApplication.java` et `config/SecurityConfig.java` existent aujourd'hui. Les tests suivent la même arborescence sous `backend/src/test/java/fr/iris/formation/`, avec en plus `rules/` (T-026) et `deletion/` (T-019).
+Les tests sont sous `backend/src/test/java/fr/iris/formation/` : `BackendApplicationTests.java` à la racine, puis `common/`, `compte/`, `etudiant/`, `formateur/`, `formation/`, `inscription/`, `repository/`, `security/` et `stats/`, comme dans le code, et `rules/` en plus (suppressions contrôlées). L'authentification est testée dans `security/`.
 
 ### Couches
 
@@ -64,7 +65,7 @@ Dans les **services**. Le frontend peut anticiper une saisie invalide, mais il n
 | --- | --- | --- |
 | Email unique (RG-01, RG-02, RG-11) | `auth`, `etudiant`, `formateur` | index uniques sur `email` (existants) |
 | Une inscription par étudiant et formation (RG-03, RG-19) | `inscription` | index unique composé (existant) |
-| Capacité maximale (RG-04, RG-16) | `inscription` | aucune par index : le service doit gérer les demandes simultanées |
+| Capacité maximale (RG-04, RG-16) | `inscription`, `formation` | aucune par index : le service gère les demandes simultanées dans une transaction |
 | Note entre 0 et 20 (RG-05) | `inscription` (`NoteService`) | validation du DTO |
 | Droits sur les notes (RG-06, RG-07, RG-22) | `inscription` | rôles contrôlés par Spring Security |
 | Suppression contrôlée (RG-08, RG-09, RG-20, RG-21) | `formation`, `etudiant`, `formateur` (T-019) | aucune |
@@ -72,7 +73,8 @@ Dans les **services**. Le frontend peut anticiper une saisie invalide, mais il n
 ## Authentification (T-010 et T-011)
 
 L'API ouvre les routes de santé et les routes publiques d'authentification ;
-les autres requêtes exigent une session. Le frontend reste à réaliser en T-011.
+les autres requêtes exigent une session. Le frontend fournit les pages `/login`
+et `/register`.
 
 ```mermaid
 sequenceDiagram
@@ -114,44 +116,47 @@ sont dans le [contrat d'API](api-contract.md#session-csrf-et-cors).
 ```
 src/
 ├── app/
-│   ├── layout.tsx, page.tsx, globals.css   existants
+│   ├── layout.tsx, page.tsx, globals.css
 │   ├── login/                              T-011
+│   ├── register/                           création d'un compte étudiant
 │   ├── formations/                         T-015
 │   ├── etudiants/, formateurs/             T-016
 │   ├── inscriptions/, mes-notes/           T-021
 │   └── dashboard/                          T-022
 ├── components/
 │   ├── ui/                                 T-007, T-025
-│   ├── layout/                             navigation par rôle (T-025)
+│   ├── layout/                             NavBar.tsx, navigation.ts : navigation par rôle (T-025)
 │   ├── formations/, personnes/             T-015, T-016
 │   ├── inscriptions/                       T-021
+│   ├── dashboard/                          T-022
 │   └── charts/                             T-022
 ├── lib/
 │   ├── api.ts                              client HTTP (T-007)
-│   ├── types.ts                            types communs : erreur, pagination (T-007) ; types des DTO ajoutés par T-011, T-015, T-016, T-021, T-022
+│   ├── types.ts                            types communs (erreur, pagination) et types des DTO
 │   └── session.tsx                         session et rôle (T-011)
 └── proxy.ts                                protection des routes (T-011)
 ```
 
-Seul `app/` existe aujourd'hui. Les appels à l'API passent par `lib/api.ts`.
+Les appels à l'API passent par `lib/api.ts`.
 
 ## Base de données (`db/`)
 
-| Dossier | Rôle | État |
+| Chemin | Rôle | État |
 | --- | --- | --- |
 | `db/init/` | Crée l'utilisateur applicatif, les collections et les index. Exécuté seulement sur un volume vide. | existant |
-| `db/seed/` | Jeu de données de démonstration fictif et `make seed` | prévu (T-009) |
-| `db/queries/` | Requêtes et comparaisons `explain` | prévu (T-023) |
+| `db/init-replica.js` | Initialise le replica set `rs0`, nécessaire aux transactions. | existant |
+| `db/seed/` | Jeu de données de démonstration fictif, chargé par `make seed` | existant (T-009) |
+| `db/queries/` | Comparaisons `explain` (`explain.js`, T-023) et démonstration des opérateurs CRUD (`crud-operators.js`) | existant |
 
 Collections : `utilisateurs`, `etudiants`, `formateurs`, `formations`, `inscriptions`.
 
-Le modèle de données (champs, types, références ou imbrication, index) est défini par la tâche [T-002](taches/T-002-mongo-data-model.md), dans `docs/modele-donnees.md` (prévu). Ce document ne le fige pas.
+Le modèle de données (champs, types, références ou imbrication, index) est défini par la tâche [T-002](taches/T-002-mongo-data-model.md), dans [`docs/modele-donnees.md`](modele-donnees.md). Ce document ne le fige pas.
 
 ## Tests
 
 | Niveau | Emplacement |
 | --- | --- |
 | Unitaires et intégration (JUnit) | `backend/src/test/java/` |
-| Bout en bout (Playwright) | `e2e/tests/` (existant : un test de fumée), `e2e/pages/` (prévu, T-027) |
+| Bout en bout (Playwright) | `e2e/tests/` (scénarios par domaine et test de fumée), `e2e/tests/regles/` (règles de gestion), `e2e/pages/` (page objects) |
 
 Les commandes sont dans le [README](../README.md#tests).
