@@ -6,6 +6,13 @@ les calculs ne sont pas refaits en mémoire dans Java. Les inscriptions et les
 notes des statistiques correspondantes ne comptent que les inscriptions
 `CONFIRMEE`, conformément à RG-29.
 
+Tous ces pipelines utilisent la collation `fr` : les tris par titre ou par nom
+suivent l'ordre alphabétique français, où « Électricité » est classé avec les E.
+Les moyennes sont arrondies à deux décimales, au demi supérieur, par la méthode
+`arrondi`. L'opérateur `$round` n'est pas utilisé, car, à égale
+distance de deux valeurs, il choisit le chiffre pair : 14,125 donnerait 14,12 au
+lieu de 14,13.
+
 ## Exemples réellement utilisés
 
 ### Inscriptions confirmées par formation
@@ -109,14 +116,28 @@ est dans `StatsService.topEtudiants`.
   conserve d'abord celles de statut `CONFIRMEE`.
 - `formationsParCategorie` applique `$group`, `$project` et `$sort`.
 - `prixMoyen` et `moyenneGenerale` appliquent `$group` avec `$avg`, puis
-  projettent le résultat arrondi. Sans données, la réponse utilise `null`.
+  projettent le résultat arrondi. `prixMoyen` porte sur toutes les formations,
+  quel que soit leur statut ; `moyenneGenerale` ne garde d'abord, par `$match`,
+  que les inscriptions confirmées et notées. Sans données, la réponse utilise
+  `null`.
 - `mesFormations` filtre d'abord les formations par identifiant du formateur,
   puis utilise `$lookup` pour calculer le nombre d'inscriptions confirmées et
   la moyenne de leurs notes.
-- La liste des inscriptions applique des `$match` en fonction du rôle et des
-  filtres, puis un `$lookup` vers `formations` pour limiter les résultats d'un
-  formateur à son propre périmètre.
 
-Les détails complets et les règles métier sont dans
+## Agrégations hors statistiques
+
+- La liste des inscriptions (`InscriptionService.list`) limite d'abord les
+  résultats au périmètre du rôle : un `$match` sur `etudiantId` pour un étudiant ;
+  un `$lookup` vers `formations`, un `$unwind` et un `$match` sur `formateurId`
+  pour un formateur. Les `$match` des filtres viennent ensuite, puis `$sort`,
+  `$skip` et `$limit`.
+- La liste des étudiants joint le compte au profil, comme décrit dans la
+  [section 3](./03-modelisation.md). `FormateurService.list` suit le même
+  principe, avec une recherche étendue à la spécialité et sans filtre de niveau.
+- La moyenne affichée avec les notes d'un étudiant n'est pas une agrégation :
+  `NoteService.studentGrades` la calcule en Java à partir des notes déjà lues
+  pour la réponse, avec le même arrondi.
+
+Les détails complets des statistiques et les règles métier sont dans
 [`StatsService.java`](../../backend/src/main/java/fr/iris/formation/stats/StatsService.java)
 et le [contrat API](../api-contract.md).
