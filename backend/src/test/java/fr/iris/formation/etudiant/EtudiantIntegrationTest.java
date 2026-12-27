@@ -1,5 +1,6 @@
 package fr.iris.formation.etudiant;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -167,6 +168,50 @@ class EtudiantIntegrationTest {
                 .andExpect(status().isNoContent());
         assertThat(students.findById(other)).isEmpty();
         assertThat(users.findById(other)).isEmpty();
+    }
+
+    @Test
+    void deletePurgesCancelledUngradedInscriptions() throws Exception {
+        ObjectId cancelled = enrollment(student, StatutInscription.ANNULEE, null);
+        ObjectId unrelated = enrollment(other, StatutInscription.ANNULEE, null);
+        mvc.perform(delete("/etudiants/" + student).cookie(cookie(admin)).with(csrf()))
+                .andExpect(status().isNoContent());
+        assertThat(inscriptions.findById(cancelled)).isEmpty();
+        assertThat(inscriptions.findById(unrelated)).isPresent();
+        assertThat(students.findById(student)).isEmpty();
+        assertThat(users.findById(student)).isEmpty();
+    }
+
+    @Test
+    void deleteIsRefusedForPendingInscriptionAndPurgesNothing() throws Exception {
+        assertDeletionRefused(StatutInscription.EN_ATTENTE, null);
+    }
+
+    @Test
+    void deleteIsRefusedForConfirmedInscriptionAndPurgesNothing() throws Exception {
+        assertDeletionRefused(StatutInscription.CONFIRMEE, null);
+    }
+
+    @Test
+    void deleteIsRefusedForGradedInscriptionAndPurgesNothing() throws Exception {
+        assertDeletionRefused(StatutInscription.ANNULEE, BigDecimal.TEN);
+    }
+
+    private void assertDeletionRefused(StatutInscription statut, BigDecimal note) throws Exception {
+        ObjectId blocking = enrollment(student, statut, note);
+        ObjectId cancelled = enrollment(student, StatutInscription.ANNULEE, null);
+        mvc.perform(delete("/etudiants/" + student).cookie(cookie(admin)).with(csrf()))
+                .andExpect(status().isConflict());
+        assertThat(inscriptions.findById(blocking)).isPresent();
+        assertThat(inscriptions.findById(cancelled)).isPresent();
+        assertThat(students.findById(student)).isPresent();
+    }
+
+    private ObjectId enrollment(ObjectId etudiantId, StatutInscription statut, BigDecimal note) {
+        ObjectId id = new ObjectId();
+        inscriptionIds.add(id);
+        inscriptions.insert(new Inscription(id, etudiantId, new ObjectId(), Instant.now(), statut, note));
+        return id;
     }
 
     private ObjectId account(Role role) {

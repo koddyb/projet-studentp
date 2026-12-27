@@ -16,9 +16,9 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] Sections conformes
-- [ ] Choix justifiés (Spring, JWT en cookie)
-- [ ] Cohérent avec securite.md
+- [x] Sections conformes
+- [x] Choix justifiés (Spring, JWT en cookie)
+- [x] Cohérent avec securite.md
 
 ## Fichiers concernés
 

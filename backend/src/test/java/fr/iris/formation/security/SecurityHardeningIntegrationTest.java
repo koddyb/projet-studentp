@@ -16,12 +16,14 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
         "JWT_SECRET=test-only-signing-key-with-at-least-32-bytes",
+        "spring.mongodb.uri=${TEST_MONGODB_URI:${MONGODB_URI:mongodb://localhost:27017/formation_test?serverSelectionTimeoutMS=3000}}",
         "app.frontend-origin=http://frontend.example.test"
 })
 class SecurityHardeningIntegrationTest {
@@ -64,6 +66,17 @@ class SecurityHardeningIntegrationTest {
                 .andExpect(header().string("Referrer-Policy", "no-referrer"))
                 .andExpect(header().string("Permissions-Policy",
                         "camera=(), microphone=(), geolocation=()"));
+    }
+
+    @Test
+    void cookiesAreSecureBehindATlsProxyOnly() throws Exception {
+        mvc.perform(get("/auth/csrf").header("X-Forwarded-Proto", "https"))
+                .andExpect(status().isOk())
+                .andExpect(cookie().secure("XSRF-TOKEN", true));
+        mvc.perform(get("/auth/csrf").header("X-Forwarded-Proto", "http"))
+                .andExpect(cookie().secure("XSRF-TOKEN", false));
+        mvc.perform(get("/auth/csrf"))
+                .andExpect(cookie().secure("XSRF-TOKEN", false));
     }
 
     @Test

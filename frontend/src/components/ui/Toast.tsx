@@ -55,16 +55,29 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((current) => current.filter((t) => t.id !== id));
   }, []);
 
-  const showToast = useCallback(
-    (message: string, variant: ToastVariant = "info") => {
-      const id = nextId.current++;
-      setToasts((current) => [...current, { id, message, variant }]);
+  const pause = useCallback((id: number) => {
+    clearTimeout(timers.current.get(id));
+    timers.current.delete(id);
+  }, []);
+
+  const startTimer = useCallback(
+    (id: number) => {
+      clearTimeout(timers.current.get(id));
       timers.current.set(
         id,
         setTimeout(() => dismiss(id), DURATION_MS),
       );
     },
     [dismiss],
+  );
+
+  const showToast = useCallback(
+    (message: string, variant: ToastVariant = "info") => {
+      const id = nextId.current++;
+      setToasts((current) => [...current, { id, message, variant }]);
+      startTimer(id);
+    },
+    [startTimer],
   );
 
   const value = useMemo(() => ({ showToast }), [showToast]);
@@ -74,11 +87,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 sm:left-auto sm:w-96">
         {/* Polite live region stays mounted so additions are announced. */}
-        <div aria-live="polite" className="flex w-full flex-col items-end gap-2">
+        <div
+          role="status"
+          aria-atomic="false"
+          className="flex w-full flex-col gap-2"
+        >
           {toasts
             .filter((t) => t.variant !== "error")
             .map((toast) => (
-              <ToastView key={toast.id} toast={toast} onDismiss={dismiss} />
+              <ToastView
+                key={toast.id}
+                toast={toast}
+                onDismiss={dismiss}
+                onPause={pause}
+                onResume={startTimer}
+              />
             ))}
         </div>
         {toasts
@@ -88,6 +111,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               key={toast.id}
               toast={toast}
               onDismiss={dismiss}
+              onPause={pause}
+              onResume={startTimer}
               role="alert"
             />
           ))}
@@ -99,23 +124,45 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 function ToastView({
   toast,
   onDismiss,
+  onPause,
+  onResume,
   role,
 }: {
   toast: ToastItem;
   onDismiss: (id: number) => void;
+  onPause: (id: number) => void;
+  onResume: (id: number) => void;
   role?: "alert";
 }) {
+  const holds = useRef(new Set<"hover" | "focus">());
+
+  // Leave time to read the message or reach the button: the timer only restarts
+  // once neither the mouse nor the focus is on the toast.
+  function hold(reason: "hover" | "focus") {
+    holds.current.add(reason);
+    onPause(toast.id);
+  }
+
+  function release(reason: "hover" | "focus") {
+    holds.current.delete(reason);
+    if (holds.current.size === 0) onResume(toast.id);
+  }
+
   return (
     <div
       role={role}
+      onMouseEnter={() => hold("hover")}
+      onMouseLeave={() => release("hover")}
+      onFocus={() => hold("focus")}
+      onBlur={() => release("focus")}
       className={`pointer-events-auto flex w-full items-start justify-between gap-3 rounded-md border-l-4 bg-surface px-4 py-3 text-sm text-foreground shadow-lg ring-1 ring-border ${styles[toast.variant]}`}
     >
-      <p>{toast.message}</p>
+      <p className="min-w-0 self-center break-words">{toast.message}</p>
       <button
         type="button"
         onClick={() => onDismiss(toast.id)}
         aria-label="Fermer la notification"
-        className="rounded px-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded text-lg text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
       >
         <span aria-hidden="true">×</span>
       </button>

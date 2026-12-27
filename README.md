@@ -5,7 +5,7 @@ Spring Boot 4 (Java 21) + MongoDB 7 + Next.js, le tout orchestré par Docker Com
 ```
 backend/   API Spring Boot (Maven wrapper)
 frontend/  Next.js (App Router, TypeScript, Tailwind)
-db/        init/ (utilisateur applicatif, collections, index)
+db/        init/ (utilisateur applicatif, collections, index), seed/ (données de démonstration), queries/
 e2e/       tests Playwright
 docs/      cahier des charges, architecture, fiches de tâches
 ```
@@ -30,7 +30,16 @@ docs/      cahier des charges, architecture, fiches de tâches
 
 ## Démarrage de zéro
 
-Depuis la racine du dépôt :
+### 1. Cloner le dépôt
+
+```bash
+git clone https://github.com/koddyb/projet-studentp.git
+cd projet-studentp
+```
+
+Toutes les commandes suivantes se lancent depuis la racine du dépôt.
+
+### 2. Créer et compléter `.env`
 
 ```bash
 make setup    # crée .env à partir de .env.example (ne remplace pas un .env existant)
@@ -47,13 +56,58 @@ Ouvrir ensuite `.env` et remplacer **chaque valeur `CHANGE_ME`** restante :
 
 Les mots de passe sont insérés tels quels dans une URI MongoDB : éviter les caractères `@ : / ? # %`. Des valeurs hexadécimales conviennent (`openssl rand -hex 12`). Le fichier `.env` n'est jamais commité.
 
-Puis :
+Vérifier qu'aucun `CHANGE_ME` n'a été oublié :
+
+```bash
+grep -noE '^[A-Z_]+=CHANGE_ME' .env   # ne doit rien afficher ; sinon, donne la ligne et le nom de chaque variable à compléter
+```
+
+### 3. Démarrer la stack
 
 ```bash
 make up       # construit, démarre et attend que les services soient prêts
 ```
 
-Le premier lancement est long (images et dépendances à télécharger).
+Le premier lancement est long (images et dépendances à télécharger). S'il échoue sur le backend, voir [Dépannage](#dépannage).
+
+### 4. Charger les données de démonstration
+
+```bash
+make seed
+```
+
+Prérequis : `.env` complété (étape 2) et stack démarrée par `make up` (étape 3). La commande exécute [`db/seed/seed.js`](db/seed/seed.js) dans le conteneur `mongo` : 100 étudiants, 20 formateurs, 30 formations, 200 inscriptions et des notes, tous fictifs.
+
+Elle est rejouable sans créer de doublons : les documents de démonstration sont remplacés (`replaceOne` avec `upsert`), donc les modifications faites sur eux sont écrasées. Les autres documents ne sont pas touchés.
+
+### 5. Se connecter
+
+Ouvrir http://localhost:3000, puis se connecter avec un des [comptes de démo](#comptes-de-démo). Un étudiant peut aussi créer son compte sur http://localhost:3000/register.
+
+Aux lancements suivants, `make up` suffit : les données sont conservées.
+
+## Comptes de démo
+
+Créés par `make seed`. **Données fictives, à ne jamais réutiliser** : ces mots de passe sont publics et ne doivent servir ni pour un vrai compte, ni sur une instance accessible à d'autres.
+
+| Email | Mot de passe | Rôle | Ce que le rôle peut faire |
+| --- | --- | --- | --- |
+| `admin@demo.test` | `Admin123!` | `ADMIN` | Voir les statistiques globales ; gérer les étudiants, les formateurs et les formations ; valider ou refuser les inscriptions (API) |
+| `formateur01@demo.test` | `Formateur123!` | `FORMATEUR` | Consulter le catalogue et le tableau de bord de ses formations ; noter les inscriptions confirmées à ses formations (API) |
+| `etudiant001@demo.test` | `Etudiant123!` | `ETUDIANT` | Consulter les formations ouvertes, ses notes et sa moyenne ; demander une inscription, ou l'annuler avant le début de la formation (API) |
+
+« (API) » : action disponible dans l'API, sans écran dans l'interface pour le moment. Droits détaillés dans le [contrat d'API](docs/api-contract.md).
+
+**Annulation refusée à l'étudiant de démo** : un étudiant ne peut plus annuler une inscription dès que la formation a commencé, ni une inscription déjà notée (l'API répond `409`). Les formations de démo ont toutes commencé en janvier 2026 : ce refus est donc attendu.
+
+L'interface n'a pas de menu commun. Pages à ouvrir directement par leur URL si aucun lien n'y mène :
+
+| Page | URL | Rôle |
+| --- | --- | --- |
+| Tableau de bord (lien sur la page d'accueil) | http://localhost:3000/dashboard | Tous, avec une vue par rôle |
+| Formations | http://localhost:3000/formations | Tous |
+| Étudiants | http://localhost:3000/etudiants | `ADMIN` |
+| Formateurs | http://localhost:3000/formateurs | `ADMIN` |
 
 ## URLs
 
@@ -97,10 +151,20 @@ conserver les identifiants MongoDB existants.
 
 | Commande | Effet |
 | --- | --- |
+| `make seed` | Charge les données de démonstration |
 | `make logs` | Suit les journaux |
 | `make down` | Arrête les services, **conserve** les données |
 | `make dev-tools` | Démarre Mongo Express |
 | `make clean` | ⚠️ Arrête les services et **efface les volumes, donc toutes les données** de la base (et le cache Maven) |
+
+## Démonstration des opérateurs
+
+[`db/queries/crud-operators.js`](db/queries/crud-operators.js) illustre `$lt`, `$lte`, `$gt`, `updateOne`, `updateMany`, `deleteOne` et `deleteMany` sur une collection `_demo_…` qu'il crée puis supprime, sans toucher aux collections métier. Stack démarrée :
+
+```bash
+set -a; . ./.env; set +a
+docker compose exec -T mongo mongosh --quiet -u "$MONGO_ROOT_USER" -p "$MONGO_ROOT_PASSWORD" --authenticationDatabase admin "$MONGO_DB" < db/queries/crud-operators.js
+```
 
 ## Tests
 
@@ -136,7 +200,12 @@ prod-like.
 
 ## Dépannage
 
-**Un port est déjà utilisé** : définir dans `.env` `FRONTEND_PORT`, `BACKEND_PORT` ou `MONGO_PORT`, puis relancer `make up`. Si `BACKEND_PORT` change, définir aussi `NEXT_PUBLIC_API_URL` (par exemple `http://localhost:8090`) ; en prod-like, cette valeur est fixée à la construction de l'image (`--build`). Le port 8081 de Mongo Express n'est pas configurable par variable.
+**Un port est déjà utilisé** : définir dans `.env` `FRONTEND_PORT`, `BACKEND_PORT` ou `MONGO_PORT`, puis relancer `make up`.
+
+- Si `FRONTEND_PORT` change, définir aussi `FRONTEND_ORIGIN` avec le même port et sans chemin : `FRONTEND_PORT=3001` va avec `FRONTEND_ORIGIN=http://localhost:3001`. Sinon l'API refuse les requêtes du navigateur (CORS) et la connexion échoue.
+- Si `BACKEND_PORT` change, définir aussi `NEXT_PUBLIC_API_URL` (par exemple `http://localhost:8090`) ; en prod-like, cette valeur est fixée à la construction de l'image (`--build`).
+
+Le port 8081 de Mongo Express n'est pas configurable par variable.
 
 **Modification de `db/init` sans effet, ou échec d'authentification après un changement de mot de passe** : MongoDB n'exécute `db/init` et ne crée les comptes qu'au premier démarrage, sur un **volume vide**. Pour repartir de zéro :
 
