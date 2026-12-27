@@ -16,10 +16,10 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] Sections assemblées dans rapport.md
-- [ ] 15 à 25 pages
-- [ ] Captures d'écran
-- [ ] Section Git basée sur l'historique réel
+- [x] Sections assemblées dans rapport.md
+- [x] 15 à 25 pages
+- [x] Captures d'écran
+- [x] Section Git basée sur l'historique réel
 
 ## Fichiers concernés
 
