@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
+import { LoginPage } from "../pages/login";
+
 const api = process.env.E2E_API_URL ?? "http://localhost:8080";
 
 test("protects private routes and supports login and logout", async ({
@@ -25,13 +27,16 @@ test("protects private routes and supports login and logout", async ({
   });
   expect(registration.status()).toBe(201);
 
-  await page.goto("/");
+  const login = new LoginPage(page);
+  await login.open("/");
   await expect(page).toHaveURL(/\/login$/);
 
   await page.getByLabel("Adresse e-mail").fill(email);
   await page.getByLabel("Mot de passe").fill("incorrect-password");
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(
+    login.error("Identifiants invalides ou compte inactif."),
+  ).toBeVisible();
 
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByRole("button", { name: "Se connecter" }).click();
