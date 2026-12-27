@@ -6,7 +6,7 @@ down: ; docker compose down
 logs: ; docker compose logs -f
 dev-tools: setup ; docker compose --profile dev up -d mongo-express
 clean: ; docker compose down -v
-seed: setup ; set -a; . ./.env; set +a; docker compose exec -T mongo mongosh --quiet -u "$$MONGO_ROOT_USER" -p "$$MONGO_ROOT_PASSWORD" --authenticationDatabase admin "$$MONGO_DB" < db/seed/seed.js
+seed: setup ; set -a; . ./.env; set +a; docker compose exec -T mongo mongosh --quiet -u "$$MONGO_ROOT_USER" -p "$$MONGO_ROOT_PASSWORD" --authenticationDatabase admin "$$MONGO_DB" --file /dev/stdin < db/seed/seed.js
 test: setup ; docker compose run --rm --no-deps backend ./mvnw -B test
 test-local: ; cd backend && ./mvnw -B test
 e2e: ; cd e2e && npm ci && npx playwright test
