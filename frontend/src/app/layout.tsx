@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { NavBar } from "@/components/layout/NavBar";
 import { ToastProvider } from "@/components/ui/Toast";
 import { SessionProvider } from "@/lib/session";
 import "./globals.css";
@@ -27,7 +29,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <ToastProvider>
-          <SessionProvider>{children}</SessionProvider>
+          <SessionProvider>
+            {/* The bar reads the URL, which is unknown while prerendering. */}
+            <Suspense fallback={null}>
+              <NavBar />
+            </Suspense>
+            {children}
+          </SessionProvider>
         </ToastProvider>
       </body>
     </html>

@@ -26,7 +26,14 @@ export function Table<T>({
   className = "",
 }: TableProps<T>) {
   return (
-    <div className={`overflow-x-auto rounded-md border border-border ${className}`}>
+    // Focusable so keyboard users can scroll it; `relative` keeps the sr-only
+    // caption inside the frame instead of widening the page.
+    <div
+      role="region"
+      aria-label={caption}
+      tabIndex={0}
+      className={`relative max-w-full overflow-x-auto rounded-md border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${className}`}
+    >
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-muted">
