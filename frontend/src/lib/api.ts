@@ -48,6 +48,21 @@ export function resetCsrfToken(): void {
   csrfGeneration += 1;
 }
 
+/** Their 401 is an expected answer (wrong password, no session), not an expiry. */
+const EXPECTED_UNAUTHORIZED = new Set(["/auth/login", "/auth/me"]);
+const unauthorizedListeners = new Set<() => void>();
+
+/**
+ * Calls the listener whenever the API refuses a request with a 401, except on
+ * /auth/login and /auth/me. Returns the function that removes it.
+ */
+export function onUnauthorized(listener: () => void): () => void {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
+
 /** Build page/size/sort query parameters, omitting unset values. */
 export function pageQuery(params: PageParams = {}): Record<string, string | number> {
   const query: Record<string, string | number> = {};
@@ -193,7 +208,12 @@ export async function request<T = unknown>(
     }
   }
 
-  if (!response.ok) throw await toError(response);
+  if (!response.ok) {
+    if (response.status === 401 && !EXPECTED_UNAUTHORIZED.has(path)) {
+      unauthorizedListeners.forEach((listener) => listener());
+    }
+    throw await toError(response);
+  }
   if (response.status === 204) return undefined as T;
   try {
     return (await response.json()) as T;

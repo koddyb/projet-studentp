@@ -1,6 +1,13 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { api, request, resetCsrfToken, pageQuery, ApiRequestError } from "../src/lib/api.ts";
+import {
+  api,
+  request,
+  resetCsrfToken,
+  onUnauthorized,
+  pageQuery,
+  ApiRequestError,
+} from "../src/lib/api.ts";
 
 let calls;
 let queue;
@@ -236,4 +243,67 @@ test("AbortError from fetch is rethrown as is", async () => {
   const abort = new DOMException("aborted", "AbortError");
   queue.push(abort);
   await assert.rejects(api.get("/a"), (e) => e === abort);
+});
+
+const unauthorized = () =>
+  json(401, { status: 401, code: "UNAUTHORIZED", message: "no session", path: "/x", fieldErrors: [] });
+
+/** Counts the notifications received while the callback runs. */
+async function countUnauthorized(run) {
+  let count = 0;
+  const unsubscribe = onUnauthorized(() => (count += 1));
+  try {
+    await run();
+  } finally {
+    unsubscribe();
+  }
+  return count;
+}
+
+test("401 notifies the listeners on reads and writes, and is still thrown", async () => {
+  const count = await countUnauthorized(async () => {
+    queue.push(unauthorized(), csrf("t1"), unauthorized());
+    await assert.rejects(api.get("/formations", { q: "sql" }), (e) => e.status === 401);
+    await assert.rejects(api.post("/inscriptions", {}), (e) => e.code === "UNAUTHORIZED");
+  });
+  assert.equal(count, 2);
+});
+
+test("401 after a CSRF retry notifies once", async () => {
+  await warmCsrf();
+  const count = await countUnauthorized(async () => {
+    queue.push(forbidden(), csrf("new"), unauthorized());
+    await assert.rejects(api.post("/a"), (e) => e.status === 401);
+  });
+  assert.equal(count, 1);
+});
+
+test("401 from /auth/login and /auth/me does not notify", async () => {
+  const count = await countUnauthorized(async () => {
+    queue.push(unauthorized(), csrf("t1"), unauthorized());
+    await assert.rejects(api.get("/auth/me"), (e) => e.status === 401);
+    await assert.rejects(api.post("/auth/login", {}), (e) => e.status === 401);
+  });
+  assert.equal(count, 0);
+});
+
+test("other errors do not notify", async () => {
+  const count = await countUnauthorized(async () => {
+    for (const status of [400, 403, 404, 409, 500]) {
+      queue.push(json(status, { status, code: "OTHER", message: "m", fieldErrors: [] }));
+      await assert.rejects(api.get("/a"), (e) => e.status === status);
+    }
+    queue.push(new TypeError("fetch failed"));
+    await assert.rejects(api.get("/a"), (e) => e.code === "NETWORK_ERROR");
+  });
+  assert.equal(count, 0);
+});
+
+test("a removed listener is no longer notified", async () => {
+  let count = 0;
+  const unsubscribe = onUnauthorized(() => (count += 1));
+  unsubscribe();
+  queue.push(unauthorized());
+  await assert.rejects(api.get("/a"), (e) => e.status === 401);
+  assert.equal(count, 0);
 });
