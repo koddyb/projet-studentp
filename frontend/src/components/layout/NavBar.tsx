@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
@@ -26,14 +26,12 @@ function useHydrated(): boolean {
 
 export function NavBar() {
   const hydrated = useHydrated();
-  const router = useRouter();
   const pathname = usePathname();
   const { session, status, error, clearError, logout } = useSession();
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
   const [loggingOut, setLoggingOut] = useState(false);
-  const logoutRequested = useRef(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
 
@@ -54,17 +52,16 @@ export function NavBar() {
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [open]);
 
-  // Some pages do not watch the session: leave them once signed out from here.
+  // The session provider leaves the private pages when a session ends. This one
+  // was opened from a public page without a session: leave it the same way.
   useEffect(() => {
-    if (status !== "unauthenticated" || !logoutRequested.current) return;
-    logoutRequested.current = false;
-    router.replace("/login");
-  }, [router, status]);
+    if (status !== "unauthenticated" || hidesNavigation(pathname)) return;
+    window.location.replace("/login");
+  }, [pathname, status]);
 
   // While signed in, the only session error is a failed logout.
   useEffect(() => {
     if (status !== "authenticated" || !error) return;
-    logoutRequested.current = false;
     showToast(error, "error");
     clearError();
   }, [clearError, error, showToast, status]);
@@ -87,7 +84,6 @@ export function NavBar() {
   }
 
   async function handleLogout() {
-    logoutRequested.current = true;
     setLoggingOut(true);
     await logout();
     setLoggingOut(false);

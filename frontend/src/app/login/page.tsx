@@ -29,15 +29,14 @@ export default function LoginPage() {
     setFormError(null);
     clearError();
     try {
+      // Stays pending on success: the provider is loading the home page.
       await login({ email, motDePasse });
-      router.replace("/");
     } catch (submitError) {
       setFormError(
         submitError instanceof Error
           ? submitError.message
           : "La connexion a échoué.",
       );
-    } finally {
       setPending(false);
     }
   }
