@@ -16,10 +16,10 @@ Elle ne démarre qu'une fois ses dépendances terminées.
 
 ### Critères d'acceptation
 
-- [ ] Trame 5 + 15 + 10 minutes
-- [ ] Une partie par membre
-- [ ] Script de démonstration
-- [ ] 10 questions-réponses probables par membre
+- [x] Trame 5 + 15 + 10 minutes
+- [x] Une partie par membre
+- [x] Script de démonstration
+- [x] 10 questions-réponses probables par membre
 
 ## Fichiers concernés
 
