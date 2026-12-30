@@ -92,22 +92,34 @@ Créés par `make seed`. **Données fictives, à ne jamais réutiliser** : ces m
 
 | Email | Mot de passe | Rôle | Ce que le rôle peut faire |
 | --- | --- | --- | --- |
-| `admin@demo.test` | `Admin123!` | `ADMIN` | Voir les statistiques globales ; gérer les étudiants, les formateurs et les formations ; valider ou refuser les inscriptions (API) |
-| `formateur01@demo.test` | `Formateur123!` | `FORMATEUR` | Consulter le catalogue et le tableau de bord de ses formations ; noter les inscriptions confirmées à ses formations (API) |
-| `etudiant001@demo.test` | `Etudiant123!` | `ETUDIANT` | Consulter les formations ouvertes, ses notes et sa moyenne ; demander une inscription, ou l'annuler avant le début de la formation (API) |
+| `admin@demo.test` | `Admin123!` | `ADMIN` | Voir les statistiques globales ; créer, modifier et supprimer une formation ; créer et modifier un étudiant ou un formateur ; valider ou refuser une demande d'inscription. Supprimer un étudiant ou un formateur (API) ; lister, désactiver ou réactiver les comptes (API) ; inscrire un étudiant ou annuler une inscription (API) ; saisir une note ou consulter le relevé d'un étudiant (API) ; filtrer les inscriptions par étudiant ou par formation, lister les formations d'un formateur (API) |
+| `formateur01@demo.test` | `Formateur123!` | `FORMATEUR` | Consulter le catalogue et le tableau de bord de ses formations ; voir les inscriptions à ses formations et noter celles qui sont confirmées. Filtrer ces inscriptions par étudiant ou par formation (API) ; consulter son profil (API) |
+| `etudiant001@demo.test` | `Etudiant123!` | `ETUDIANT` | Consulter les formations ouvertes, ses inscriptions, ses notes et sa moyenne ; demander une inscription, ou l'annuler avant le début de la formation. Consulter son profil (API) |
 
 « (API) » : action disponible dans l'API, sans écran dans l'interface pour le moment. Droits détaillés dans le [contrat d'API](docs/api-contract.md).
 
-**Annulation refusée à l'étudiant de démo** : un étudiant ne peut plus annuler une inscription dès que la formation a commencé, ni une inscription déjà notée (l'API répond `409`). Les dates de démo sont relatives au jour où `make seed` est lancé : les formations 01 à 20 sont déjà commencées, les formations 21 à 30 commencent au moins 45 jours plus tard. Les deux inscriptions de `etudiant001@demo.test` portent sur des formations commencées et sont déjà notées : ce refus est donc attendu. Pour montrer une annulation acceptée, utiliser `etudiant021@demo.test` (même mot de passe que `etudiant001@demo.test`), inscrit à la formation 21, à venir et sans note. Relancer `make seed` avant une démo : les formations 21 à 30 ne restent à venir que 45 jours après son lancement.
+**Annulation refusée à l'étudiant de démo** : un étudiant ne peut plus annuler une inscription dès que la formation a commencé, ni une inscription déjà notée (l'API répond `409`). Les dates de démo sont relatives au jour où `make seed` est lancé : les formations 01 à 20 sont déjà commencées, les formations 21 à 30 commencent au moins 45 jours plus tard. Les deux inscriptions de `etudiant001@demo.test` portent sur des formations commencées et sont déjà notées : ce refus est donc attendu, et l'interface n'affiche pas le bouton « Annuler ». Pour montrer une annulation acceptée, utiliser `etudiant021@demo.test` (même mot de passe que `etudiant001@demo.test`), inscrit à la formation 21, à venir et sans note. Relancer `make seed` avant une démo : les formations 21 à 30 ne restent à venir que 45 jours après son lancement.
 
-L'interface n'a pas de menu commun. Pages à ouvrir directement par leur URL si aucun lien n'y mène :
+Pages de l'interface :
 
 | Page | URL | Rôle |
 | --- | --- | --- |
-| Tableau de bord (lien sur la page d'accueil) | http://localhost:3000/dashboard | Tous, avec une vue par rôle |
-| Formations | http://localhost:3000/formations | Tous |
+| Connexion | http://localhost:3000/login | Public |
+| Création d'un compte étudiant | http://localhost:3000/register | Public |
+| Accueil | http://localhost:3000 | Tous les rôles (connecté) |
+| Tableau de bord | http://localhost:3000/dashboard | Tous les rôles (connecté), avec une vue par rôle |
+| Formations | http://localhost:3000/formations | Tous les rôles (connecté) |
+| Détail d'une formation | `/formations/{id}` | Tous les rôles (connecté) |
+| Création d'une formation | http://localhost:3000/formations/nouvelle | `ADMIN` |
+| Modification d'une formation | `/formations/{id}/modifier` | `ADMIN` |
 | Étudiants | http://localhost:3000/etudiants | `ADMIN` |
+| Création d'un étudiant | http://localhost:3000/etudiants/nouveau | `ADMIN` |
+| Modification d'un étudiant | `/etudiants/{id}/modifier` | `ADMIN` |
 | Formateurs | http://localhost:3000/formateurs | `ADMIN` |
+| Création d'un formateur | http://localhost:3000/formateurs/nouveau | `ADMIN` |
+| Modification d'un formateur | `/formateurs/{id}/modifier` | `ADMIN` |
+| Inscriptions | http://localhost:3000/inscriptions | Tous les rôles (connecté), avec une vue par rôle |
+| Mes notes | http://localhost:3000/mes-notes | `ETUDIANT` |
 
 ## URLs
 
@@ -172,7 +184,7 @@ docker compose exec -T mongo mongosh --quiet -u "$MONGO_ROOT_USER" -p "$MONGO_RO
 | --- | --- | --- |
 | `make test` | Tests JUnit dans un conteneur backend | Docker, `.env` rempli |
 | `make test-local` | Tests JUnit sur la machine | JDK 21, MongoDB démarré |
-| `make e2e` | Tests Playwright (`e2e/`) | Stack démarrée, Node.js 24, Chromium de Playwright |
+| `make e2e` | Tests Playwright (`e2e/`) | Stack démarrée, données de démo (`make seed`), Node.js 24, Chromium de Playwright |
 
 `make test` ne démarre pas MongoDB (`--no-deps`) : lancer `make up` avant les
 tests de persistance et de transaction. En local, ces tests utilisent
@@ -189,7 +201,7 @@ les tests ne suppriment que les documents qu'ils créent.
 
 ```bash
 cd e2e && npm ci && npx playwright install --with-deps chromium   # peut demander sudo
-cd .. && make up && make e2e
+cd .. && make up && make seed && make e2e
 ```
 
 Les tests visent `http://localhost:3000` et `http://localhost:8080` ; les variables `E2E_BASE_URL` et `E2E_API_URL` permettent de changer ces adresses.
