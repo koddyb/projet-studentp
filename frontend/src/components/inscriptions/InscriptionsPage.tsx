@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Table, type TableColumn } from "@/components/ui/Table";
 import { api } from "@/lib/api";
+import { createResourceLookups } from "@/lib/resourceLookups";
 import type {
   Etudiant,
   Formation,
@@ -20,8 +21,6 @@ import {
   courseTitle,
   formatDate,
   formatNote,
-  loadCourses,
-  loadStudents,
   messageOf,
   shortRef,
   statutLabels,
@@ -75,7 +74,9 @@ function InscriptionsList({ role }: { role: Role }) {
   /** Background reload after an action; the table stays visible. */
   const [reloading, setReloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<string | null>(null);
   const summaryRef = useRef<HTMLParagraphElement>(null);
+  const lookups = useRef(createResourceLookups());
 
   useEffect(() => {
     let active = true;
@@ -97,9 +98,9 @@ function InscriptionsList({ role }: { role: Role }) {
           return;
         }
         const [courses, students] = await Promise.all([
-          loadCourses(page.content.map((item) => item.formationId)),
+          lookups.current.loadCourses(page.content.map((item) => item.formationId)),
           role === "ADMIN"
-            ? loadStudents(page.content.map((item) => item.etudiantId))
+            ? lookups.current.loadStudents(page.content.map((item) => item.etudiantId))
             : {},
         ]);
         if (!active) return;
@@ -137,6 +138,14 @@ function InscriptionsList({ role }: { role: Role }) {
 
   /** The clicked button is about to disappear: keep the focus on the page. */
   function afterAction() {
+    setConflict(null);
+    summaryRef.current?.focus({ preventScroll: true });
+    reload();
+  }
+
+  function afterConflict(message: string) {
+    setConflict(message);
+    lookups.current.clear();
     summaryRef.current?.focus({ preventScroll: true });
     reload();
   }
@@ -196,6 +205,8 @@ function InscriptionsList({ role }: { role: Role }) {
             inscription={item}
             description={describe(item)}
             onDone={reload}
+            onConflict={afterConflict}
+            disabled={reloading}
           />
         ) : (
           formatNote(item.note)
@@ -215,6 +226,7 @@ function InscriptionsList({ role }: { role: Role }) {
                 courseStarted={hasStarted(item)}
                 disabled={reloading}
                 onDone={afterAction}
+                onConflict={afterConflict}
               />
             ),
           },
@@ -266,6 +278,16 @@ function InscriptionsList({ role }: { role: Role }) {
             <span>{error}</span>
             <Button variant="secondary" onClick={() => show(query)}>
               Réessayer
+            </Button>
+          </div>
+        </Alert>
+      )}
+      {conflict && (
+        <Alert variant="error">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{conflict}</span>
+            <Button variant="secondary" onClick={() => setConflict(null)}>
+              Fermer le message
             </Button>
           </div>
         </Alert>
