@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button, type ButtonVariant } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
@@ -74,7 +74,17 @@ export function InscriptionActions({
   const { showToast } = useToast();
   const [pending, setPending] = useState<ActionName | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const restoreFocus = useRef<HTMLButtonElement | null>(null);
   const available = availableActions(role, inscription, courseStarted);
+
+  useEffect(() => {
+    if (pending !== null || !restoreFocus.current) return;
+    const trigger = restoreFocus.current;
+    restoreFocus.current = null;
+    if (document.activeElement === document.body && trigger.isConnected) {
+      trigger.focus();
+    }
+  });
 
   async function run(name: ActionName, trigger: HTMLButtonElement) {
     const action = actions[name];
@@ -95,14 +105,10 @@ export function InscriptionActions({
         setError(message);
       }
     } finally {
-      setPending(null);
       if (document.activeElement === document.body && trigger.isConnected) {
-        requestAnimationFrame(() => {
-          if (document.activeElement === document.body && trigger.isConnected) {
-            trigger.focus();
-          }
-        });
+        restoreFocus.current = trigger;
       }
+      setPending(null);
     }
   }
 
