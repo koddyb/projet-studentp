@@ -1,6 +1,8 @@
 import { api } from "@/lib/api";
 import type { Etudiant, Formation, StatutInscription } from "@/lib/types";
 
+export { formatNote } from "@/lib/formatNote";
+
 export const statutLabels: Record<StatutInscription, string> = {
   EN_ATTENTE: "En attente",
   CONFIRMEE: "Confirmée",
@@ -11,12 +13,6 @@ export function formatDate(value: string): string {
   return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(
     new Date(value),
   );
-}
-
-export function formatNote(value: number | null): string {
-  return value === null
-    ? "—"
-    : `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(value)} / 20`;
 }
 
 export function shortRef(id: string): string {
