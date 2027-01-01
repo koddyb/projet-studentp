@@ -213,6 +213,92 @@ test("a student cancels an enrolment, refusal message included", async ({
   await expect(button).toHaveCount(0);
 });
 
+test("a conflict refreshes the list and keeps the message and focus", async ({ page }) => {
+  let statut = "CONFIRMEE";
+  let reads = 0;
+  await mockApi(page, {
+    "GET /auth/me": sessionAs("ETUDIANT"),
+    "GET /inscriptions": () => {
+      reads++;
+      return pageOf(enrolment(statut));
+    },
+    "POST /inscriptions/i1/annuler": () => {
+      statut = "ANNULEE";
+      return apiError(409, "Cette inscription a déjà été annulée.");
+    },
+  });
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.goto("/inscriptions");
+  await page.getByRole("button", { name: "Annuler : Bases MongoDB" }).click();
+
+  await expect(page.getByRole("cell", { name: "Annulée" })).toBeVisible();
+  await expect(page.getByText("Cette inscription a déjà été annulée.")).toBeVisible();
+  await expect(page.getByText("1 inscription(s)")).toBeFocused();
+  expect(reads).toBe(2);
+  await page.getByRole("button", { name: "Fermer le message" }).click();
+  await expect(page.getByText("Cette inscription a déjà été annulée.")).toHaveCount(0);
+});
+
+test("a failed cancellation returns focus to its action", async ({ page }) => {
+  await mockApi(page, {
+    "GET /auth/me": sessionAs("ETUDIANT"),
+    "GET /inscriptions": () => pageOf(enrolment("CONFIRMEE")),
+    "POST /inscriptions/i1/annuler": () => apiError(500, "Une erreur est survenue."),
+  });
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.goto("/inscriptions");
+  const button = page.getByRole("button", { name: "Annuler : Bases MongoDB" });
+  await button.click();
+  await expect(page.getByText("Une erreur est survenue.")).toBeVisible();
+  await expect(button).toBeFocused();
+});
+
+test("a grading conflict survives removal of the row", async ({ page }) => {
+  let confirmed = true;
+  await mockApi(page, {
+    "GET /auth/me": sessionAs("FORMATEUR"),
+    "GET /inscriptions": () => pageOf(...(confirmed ? [enrolment("CONFIRMEE")] : [])),
+    "PUT /inscriptions/i1/note": () => {
+      confirmed = false;
+      return apiError(409, "L'inscription n'est plus confirmée.");
+    },
+  });
+  await page.goto("/inscriptions");
+  await page.getByRole("textbox", { name: /^Note sur 20/ }).fill("12");
+  await page.getByRole("button", { name: /^Enregistrer la note/ }).click();
+
+  await expect(page.getByText("Aucune inscription à afficher.")).toBeVisible();
+  await expect(page.getByText("L'inscription n'est plus confirmée.")).toBeVisible();
+  await expect(page.getByText("0 inscription(s)")).toBeFocused();
+});
+
+test("admin lookups are cached across list reloads and failed lookups can retry", async ({ page }) => {
+  let courses = 0;
+  let students = 0;
+  await mockApi(page, {
+    "GET /auth/me": sessionAs("ADMIN"),
+    "GET /inscriptions": () => pageOf(enrolment("EN_ATTENTE")),
+    "GET /formations/f1": () => {
+      courses++;
+      return { body: course };
+    },
+    "GET /etudiants/user-1": () => {
+      students++;
+      return students === 1
+        ? apiError(500, "Profil temporairement indisponible.")
+        : { body: { prenom: "Ada", nom: "Test" } };
+    },
+  });
+  await page.goto("/inscriptions");
+  await expect(page.getByText("Étudiant réf. user-1")).toBeVisible();
+  await page.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page.getByText("Ada Test")).toBeVisible();
+  await page.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page.getByText("Ada Test")).toBeVisible();
+  expect(courses).toBe(1);
+  expect(students).toBe(2);
+});
+
 test("a trainer grades a confirmed enrolment from 0 to 20 only", async ({
   page,
 }) => {
