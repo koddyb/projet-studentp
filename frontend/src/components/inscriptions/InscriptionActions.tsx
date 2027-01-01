@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Button, type ButtonVariant } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
-import { api } from "@/lib/api";
+import { ApiRequestError, api } from "@/lib/api";
 import type { Inscription, Role } from "@/lib/types";
 
 import { messageOf } from "./format";
@@ -59,6 +59,7 @@ export interface InscriptionActionsProps {
   /** True while the list reloads: the row may be out of date. */
   disabled: boolean;
   onDone: () => void;
+  onConflict: (message: string) => void;
 }
 
 export function InscriptionActions({
@@ -68,13 +69,14 @@ export function InscriptionActions({
   courseStarted,
   disabled,
   onDone,
+  onConflict,
 }: InscriptionActionsProps) {
   const { showToast } = useToast();
   const [pending, setPending] = useState<ActionName | null>(null);
   const [error, setError] = useState<string | null>(null);
   const available = availableActions(role, inscription, courseStarted);
 
-  async function run(name: ActionName) {
+  async function run(name: ActionName, trigger: HTMLButtonElement) {
     const action = actions[name];
     if (action.confirm && !window.confirm(`${action.confirm} (${description}) ?`)) {
       return;
@@ -86,9 +88,21 @@ export function InscriptionActions({
       showToast(action.done, "success");
       onDone();
     } catch (requestError) {
-      setError(messageOf(requestError, "L’action n’a pas pu être effectuée."));
+      const message = messageOf(requestError, "L’action n’a pas pu être effectuée.");
+      if (requestError instanceof ApiRequestError && requestError.status === 409) {
+        onConflict(message);
+      } else {
+        setError(message);
+      }
     } finally {
       setPending(null);
+      if (document.activeElement === document.body && trigger.isConnected) {
+        requestAnimationFrame(() => {
+          if (document.activeElement === document.body && trigger.isConnected) {
+            trigger.focus();
+          }
+        });
+      }
     }
   }
 
@@ -105,7 +119,7 @@ export function InscriptionActions({
             loading={pending === name}
             disabled={disabled || pending !== null}
             aria-label={`${actions[name].label} : ${description}`}
-            onClick={() => void run(name)}
+            onClick={(event) => void run(name, event.currentTarget)}
           >
             {actions[name].label}
           </Button>
