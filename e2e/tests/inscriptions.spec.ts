@@ -274,7 +274,7 @@ test("a student sees grades with course titles and the average", async ({
   await page.goto("/mes-notes");
 
   await expect(page.getByRole("row", { name: /Bases MongoDB/ })).toContainText(
-    "14,5 / 20",
+    "14,50 / 20",
   );
   await expect(page.getByText("14,25 / 20")).toBeVisible();
 });
