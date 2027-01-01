@@ -10,12 +10,14 @@ export function BarChart({
   items,
   valueLabel,
   max,
+  formatValue,
 }: {
   title: string;
   items: BarChartItem[];
   valueLabel: string;
   /** Fixed scale of the bars; defaults to the highest value. */
   max?: number;
+  formatValue?: (value: number) => string;
 }) {
   const maximum = max ?? Math.max(1, ...items.map((item) => item.value));
 
@@ -35,7 +37,7 @@ export function BarChart({
               <div className="flex items-start justify-between gap-3 text-sm">
                 <span className="min-w-0 break-words">{item.label}</span>
                 <span className="shrink-0 font-medium">
-                  {valueFormat.format(item.value)} {valueLabel}
+                  {formatValue ? formatValue(item.value) : `${valueFormat.format(item.value)} ${valueLabel}`}
                 </span>
               </div>
               <div
