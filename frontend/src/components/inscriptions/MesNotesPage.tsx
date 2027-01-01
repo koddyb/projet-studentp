@@ -7,13 +7,13 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Table, type TableColumn } from "@/components/ui/Table";
 import { api } from "@/lib/api";
+import { createResourceLookups } from "@/lib/resourceLookups";
 import type { Formation, Inscription, NotesEtudiant } from "@/lib/types";
 
 import {
   courseTitle,
   formatDate,
   formatNote,
-  loadCourses,
   messageOf,
 } from "./format";
 import { RoleGate } from "./RoleGate";
@@ -41,6 +41,7 @@ function MesNotes({ etudiantId }: { etudiantId: string }) {
 
   useEffect(() => {
     let active = true;
+    const { loadCourses } = createResourceLookups();
     async function load() {
       try {
         const grades = await api.get<NotesEtudiant>(
