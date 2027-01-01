@@ -9,9 +9,9 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Table } from "@/components/ui/Table";
 import { api } from "@/lib/api";
+import { createResourceLookups } from "@/lib/resourceLookups";
 import { useSession } from "@/lib/session";
 import type {
-  Formation,
   FormationsParCategorie,
   InscriptionsParFormation,
   MoyenneGenerale,
@@ -53,26 +53,6 @@ function gradedEnrolments(grades: NotesEtudiant) {
     (inscription) =>
       inscription.statut === "CONFIRMEE" && inscription.note !== null,
   );
-}
-
-/**
- * Reads each course by id: the /formations list only returns open courses to a
- * student. One failing title must not hide the grades.
- */
-async function loadTitles(ids: string[]): Promise<Record<string, string>> {
-  const entries = await Promise.all(
-    [...new Set(ids)].map(async (id) => {
-      try {
-        const formation = await api.get<Formation>(
-          `/formations/${encodeURIComponent(id)}`,
-        );
-        return [[id, formation.titre]];
-      } catch {
-        return [];
-      }
-    }),
-  );
-  return Object.fromEntries(entries.flat());
 }
 
 function averageLabel(value: number | null): string {
@@ -304,8 +284,11 @@ export function Dashboard() {
           const grades = await api.get<NotesEtudiant>(
             `/etudiants/${activeSession.id}/notes`,
           );
-          const titles = await loadTitles(
+          const courses = await createResourceLookups().loadCourses(
             gradedEnrolments(grades).map((inscription) => inscription.formationId),
+          );
+          const titles = Object.fromEntries(
+            Object.entries(courses).map(([id, formation]) => [id, formation.titre]),
           );
           if (active) setData({ role: "ETUDIANT", grades, titles });
         }
