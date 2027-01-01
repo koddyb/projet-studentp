@@ -55,6 +55,17 @@ function gradedEnrolments(grades: NotesEtudiant) {
   );
 }
 
+/**
+ * Reads each course by id: the /formations list only returns open courses to a
+ * student. One failing title must not hide the grades.
+ */
+async function loadTitles(ids: string[]): Promise<Record<string, string>> {
+  const courses = await createResourceLookups().loadCourses(ids);
+  return Object.fromEntries(
+    Object.entries(courses).map(([id, formation]) => [id, formation.titre]),
+  );
+}
+
 function averageLabel(value: number | null): string {
   return value === null
     ? "—"
@@ -284,11 +295,8 @@ export function Dashboard() {
           const grades = await api.get<NotesEtudiant>(
             `/etudiants/${activeSession.id}/notes`,
           );
-          const courses = await createResourceLookups().loadCourses(
+          const titles = await loadTitles(
             gradedEnrolments(grades).map((inscription) => inscription.formationId),
-          );
-          const titles = Object.fromEntries(
-            Object.entries(courses).map(([id, formation]) => [id, formation.titre]),
           );
           if (active) setData({ role: "ETUDIANT", grades, titles });
         }
