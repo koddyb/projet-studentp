@@ -38,6 +38,8 @@ test("student dashboard shows personal metrics, not admin statistics", async ({
 
   await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Mon parcours" })).toBeVisible();
+  await expect(page.getByText("Vue personnalisée pour Étudiant.")).toBeVisible();
+  await expect(page.getByText(/Votre moyenne est indisponible/)).toBeVisible();
   await expect(page.getByText("Moyenne générale")).toBeVisible();
   await expect(page.getByText("Formateurs", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Formations par catégorie")).toHaveCount(0);
@@ -102,9 +104,10 @@ test("student grades show course titles, with a fallback", async ({ page }) => {
 
   const chart = page.getByRole("group", { name: /^Mes notes/ });
   const first = chart.getByRole("listitem").filter({ hasText: "Bases MongoDB" });
-  await expect(first).toContainText("10,5 / 20");
+  await expect(first).toContainText("10,50 / 20");
   await expect(first.locator("[style]")).toHaveAttribute("style", /width:\s*52\.5%/);
   await expect(chart.getByText("Titre indisponible (réf. abc123)")).toBeVisible();
+  await expect(chart.getByText("8,00 / 20")).toBeVisible();
 });
 
 test("admin dashboard lists every course, including empty ones", async ({
@@ -120,12 +123,19 @@ test("admin dashboard lists every course, including empty ones", async ({
     "/stats/formations-par-categorie": () => ({ body: [] }),
     "/stats/top-formations": () => ({ body: [busy] }),
     "/stats/inscriptions-par-formation": () => ({ body: [busy, empty] }),
-    "/stats/top-etudiants": () => ({ body: [] }),
+    "/stats/top-etudiants": () => ({
+      body: [{ etudiantId: "e1", nom: "Martin", prenom: "Marie", moyenne: 17, nombreNotes: 2 }],
+    }),
     "/stats/moyenne-generale": () => ({ body: { moyenne: null } }),
     "/stats/prix-moyen": () => ({ body: { prixMoyen: null } }),
   });
   await page.goto("/dashboard");
 
+  await expect(page.getByText("Vue personnalisée pour Administrateur.")).toBeVisible();
+  await expect(page.getByText(/au moins deux notes/)).toBeVisible();
+  await expect(page.getByText(/La moyenne générale est indisponible/)).toBeVisible();
+  await expect(page.getByRole("group", { name: "Top 5 des étudiants (moyenne)" })).toContainText("17,00 / 20");
+  await expect(page.getByRole("table", { name: "Top 5 des étudiants" })).toContainText("17,00 / 20");
   const rows = page
     .getByRole("group", { name: "Inscriptions confirmées par formation" })
     .getByRole("listitem");
@@ -147,7 +157,47 @@ test("a failed dashboard request can be retried", async ({ page }) => {
   failing = false;
   await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(page.getByRole("heading", { name: "Mes formations" })).toBeVisible();
+  await expect(page.getByText("Vue personnalisée pour Formateur.")).toBeVisible();
   await expect(page.getByText("Statistiques indisponibles.")).toHaveCount(0);
+});
+
+test("one grade already gives a personal average", async ({ page }) => {
+  await mockApi(page, {
+    "/auth/me": sessionAs("ETUDIANT"),
+    "/etudiants/user-1/notes": () => ({
+      body: {
+        etudiantId: "user-1",
+        notes: [{ id: "i1", etudiantId: "user-1", formationId: "f1", statut: "CONFIRMEE", note: 17 }],
+        moyenne: 17,
+      },
+    }),
+    "/formations/f1": () => ({ body: { id: "f1", titre: "Formation" } }),
+  });
+  await page.goto("/dashboard");
+  await expect(page.getByText("17,00 / 20")).toHaveCount(2);
+  await expect(page.getByText(/Votre moyenne est indisponible/)).toHaveCount(0);
+});
+
+test("a student sees why their average is missing", async ({ page }) => {
+  await mockApi(page, {
+    "/auth/me": sessionAs("ETUDIANT"),
+    "/etudiants/user-1/notes": () => ({
+      body: { etudiantId: "user-1", notes: [], moyenne: null },
+    }),
+  });
+  await page.goto("/dashboard");
+  await expect(page.getByText(/Votre moyenne est indisponible/)).toBeVisible();
+});
+
+test("a trainer sees why a course average is missing", async ({ page }) => {
+  await mockApi(page, {
+    "/auth/me": sessionAs("FORMATEUR"),
+    "/stats/mes-formations": () => ({
+      body: [{ formationId: "f1", titre: "Formation", inscriptionsConfirmees: 1, moyenne: null }],
+    }),
+  });
+  await page.goto("/dashboard");
+  await expect(page.getByText("Aucune inscription confirmée n'est notée.")).toBeVisible();
 });
 
 test("dashboard reports a session error instead of loading forever", async ({
