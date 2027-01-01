@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { BarChart, type BarChartItem } from "@/components/charts/BarChart";
+import { ROLE_LABELS } from "@/components/layout/navigation";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Table } from "@/components/ui/Table";
 import { api } from "@/lib/api";
+import { formatNote } from "@/lib/formatNote";
 import { useSession } from "@/lib/session";
 import type {
   Formation,
@@ -75,15 +77,6 @@ async function loadTitles(ids: string[]): Promise<Record<string, string>> {
   return Object.fromEntries(entries.flat());
 }
 
-function averageLabel(value: number | null): string {
-  return value === null
-    ? "—"
-    : `${new Intl.NumberFormat("fr-FR", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }).format(value)} / 20`;
-}
-
 function AdminView({ data }: { data: AdminDashboard }) {
   const categories: BarChartItem[] = data.categories.map((item) => ({
     label: item.categorie,
@@ -106,7 +99,7 @@ function AdminView({ data }: { data: AdminDashboard }) {
     {
       key: "average",
       header: "Moyenne",
-      render: (student: TopEtudiant) => averageLabel(student.moyenne),
+      render: (student: TopEtudiant) => formatNote(student.moyenne),
     },
     {
       key: "grades",
@@ -125,7 +118,7 @@ function AdminView({ data }: { data: AdminDashboard }) {
         <Metric label="Formateurs" value={data.totals.formateurs} />
         <Metric label="Formations" value={data.totals.formations} />
         <Metric label="Inscriptions confirmées" value={data.totals.inscriptions} />
-        <Metric label="Moyenne générale" value={averageLabel(data.average.moyenne)} />
+        <Metric label="Moyenne générale" value={formatNote(data.average.moyenne)} />
         <Metric
           label="Prix moyen des formations"
           value={
@@ -138,6 +131,11 @@ function AdminView({ data }: { data: AdminDashboard }) {
           }
         />
       </section>
+      {data.average.moyenne === null && (
+        <p className="text-sm text-muted-foreground">
+          La moyenne générale est indisponible : aucune inscription confirmée n&apos;est notée.
+        </p>
+      )}
       <section className="grid gap-4 lg:grid-cols-2">
         <BarChart
           title="Formations par catégorie"
@@ -154,6 +152,7 @@ function AdminView({ data }: { data: AdminDashboard }) {
           items={students}
           valueLabel="/ 20"
           max={20}
+          formatValue={formatNote}
         />
         <BarChart
           title="Inscriptions confirmées par formation"
@@ -166,12 +165,15 @@ function AdminView({ data }: { data: AdminDashboard }) {
       </section>
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">Meilleurs étudiants</h2>
+        <p className="text-sm text-muted-foreground">
+          Le classement inclut uniquement les étudiants ayant au moins deux notes.
+        </p>
         <Table
           caption="Top 5 des étudiants"
           columns={columns}
           rows={data.topStudents}
           getRowKey={(student) => student.etudiantId}
-          emptyMessage="Aucune note suffisante pour établir le classement."
+          emptyMessage="Aucun étudiant n'a au moins deux notes pour établir le classement."
         />
       </section>
     </div>
@@ -201,8 +203,13 @@ function TeacherView({ data }: { data: TeacherDashboard }) {
               {formation.inscriptionsConfirmees} inscription(s) confirmée(s)
             </p>
             <p className="text-sm text-muted-foreground">
-              Moyenne : {averageLabel(formation.moyenne)}
+              Moyenne : {formatNote(formation.moyenne)}
             </p>
+            {formation.moyenne === null && (
+              <p className="text-sm text-muted-foreground">
+                Aucune inscription confirmée n&apos;est notée.
+              </p>
+            )}
           </article>
         ))}
       </div>
@@ -216,13 +223,19 @@ function StudentView({ data }: { data: StudentDashboard }) {
     <section className="flex flex-col gap-5">
       <h2 className="text-xl font-semibold">Mon parcours</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Metric label="Moyenne générale" value={averageLabel(data.grades.moyenne)} />
+        <Metric label="Moyenne générale" value={formatNote(data.grades.moyenne)} />
         <Metric label="Notes disponibles" value={graded.length} />
       </div>
+      {data.grades.moyenne === null && (
+        <p className="text-sm text-muted-foreground">
+          Votre moyenne est indisponible : aucune inscription confirmée n&apos;est notée.
+        </p>
+      )}
       <BarChart
         title="Mes notes (inscriptions confirmées)"
         valueLabel="/ 20"
         max={20}
+        formatValue={formatNote}
         items={graded.map((inscription) => ({
           label:
             data.titles[inscription.formationId] ??
@@ -357,7 +370,7 @@ export function Dashboard() {
         <div>
           <h1 className="text-3xl font-semibold">Tableau de bord</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Vue personnalisée pour {session.role.toLowerCase()}.
+            Vue personnalisée pour {ROLE_LABELS[session.role]}.
           </p>
         </div>
         <Button
