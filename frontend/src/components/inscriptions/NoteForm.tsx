@@ -22,9 +22,11 @@ export interface NoteFormProps {
   inscription: Inscription;
   description: string;
   onDone: () => void;
+  onConflict: (message: string) => void;
+  disabled: boolean;
 }
 
-export function NoteForm({ inscription, description, onDone }: NoteFormProps) {
+export function NoteForm({ inscription, description, onDone, onConflict, disabled }: NoteFormProps) {
   const { showToast } = useToast();
   const [value, setValue] = useState(
     inscription.note === null ? "" : String(inscription.note).replace(".", ","),
@@ -52,10 +54,13 @@ export function NoteForm({ inscription, description, onDone }: NoteFormProps) {
         requestError instanceof ApiRequestError
           ? requestError.fieldErrors[0]?.message
           : undefined;
-      setError(
-        fieldMessage ??
-          messageOf(requestError, "La note n’a pas pu être enregistrée."),
-      );
+      const message = fieldMessage ??
+        messageOf(requestError, "La note n’a pas pu être enregistrée.");
+      if (requestError instanceof ApiRequestError && requestError.status === 409) {
+        onConflict(message);
+      } else {
+        setError(message);
+      }
     } finally {
       setSaving(false);
       // Disabling the button drops its focus: stay on this row, unless the
@@ -88,6 +93,7 @@ export function NoteForm({ inscription, description, onDone }: NoteFormProps) {
         type="submit"
         variant="secondary"
         loading={saving}
+        disabled={disabled}
         aria-label={`Enregistrer la note : ${description}`}
       >
         Enregistrer
