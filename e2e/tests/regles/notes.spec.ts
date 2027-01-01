@@ -118,7 +118,9 @@ test("a student only sees their own grades", async ({ page, scenario }) => {
   expect(own.notes.length).toBeGreaterThan(0);
   expect(own.moyenne).not.toBeNull();
   const format = (note: number | null) =>
-    `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(note ?? NaN)} / 20`;
+    note === null
+      ? "—"
+      : `${new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(note)} / 20`;
 
   await scenario.signIn(page, demo.etudiant);
   await page.goto("/mes-notes");
